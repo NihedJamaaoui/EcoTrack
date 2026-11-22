@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">EcoTrack</string>
+    <string name="welcome_title">Bienvenue sur EcoTrack</string>
+    <string name="welcome_subtitle">Agissez pour l\'environnement</string>
+    <string name="email_hint">Email</string>
+    <string name="password_hint">Mot de passe</string>
+    <string name="confirm_password_hint">Confirmer le mot de passe</string>
+    <string name="login_button">Se connecter</string>
+    <string name="signup_button">Créer un compte</string>
+    <string name="go_to_signup">Pas encore de compte ? S\'inscrire</string>
+    <string name="go_to_login">Déjà un compte ? Se connecter</string>
+    <string name="forgot_password">Mot de passe oublié ?</string>
+    <string name="signup_title">Créer un compte</string>
+    <string name="login_title">Connexion</string>
+    <string name="adresse_e_mail">Adresse e-mail</string>
+    <string name="mot_de_passe">Mot de passe</string>
+    <string name="confirmer_le_mot_de_passe">Confirmer le mot de passe</string>
+    <string name="nom_complet">Nom complet</string>
+</resources>

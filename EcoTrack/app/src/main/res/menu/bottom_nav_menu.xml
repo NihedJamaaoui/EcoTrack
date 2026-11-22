@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_home" android:icon="@drawable/ic_map" android:title="Accueil"/>
+    <item android:id="@+id/nav_reports" android:icon="@drawable/ic_report" android:title="Signalements"/>
+    <item android:id="@+id/nav_challenges" android:icon="@drawable/ic_challenge" android:title="Défis"/>
+    <item android:id="@+id/nav_profile" android:icon="@android:drawable/ic_menu_myplaces" android:title="Profil"/>
+</menu>
