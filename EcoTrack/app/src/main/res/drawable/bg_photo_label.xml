@@ -2,8 +2,14 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
 
-    <solid android:color="#990F2818" />
+    <solid android:color="#B3173D2A"/>
 
-    <corners android:radius="8dp" />
+    <corners android:radius="8dp"/>
 
 </shape>
+
+    <!-- Previous version kept for reference:
+    <solid android:color="#990F2818" />
+    -->
+
+  

@@ -7,6 +7,21 @@
     <color name="gray_light">#F5F5F5</color>
     <color name="error_red">#B00020</color>
 
+    <!-- Previous moderator <color name="text_primary">#26332A</color> -->
+    <!-- Moderator report status colors -->
+    <color name="status_submitted">#4B82C3</color>
+    <color name="status_submitted_bg">#EAF2FB</color>
+
+    <color name="status_review">#D99526</color>
+    <color name="status_review_bg">#FFF3DF</color>
+
+    <color name="status_progress">#3985C8</color>
+    <color name="status_progress_bg">#E8F3FC</color>
+
+    <color name="status_resolved">#26804D</color>
+    <color name="status_resolved_bg">#E7F5EC</color>
+
+
     <color name="green_primary">#219653</color>
     <color name="green_dark">#176B3A</color>
     <color name="green_light">#E7F5EC</color>
@@ -14,4 +29,5 @@
     <color name="card_white">#FFFFFF</color>
     <color name="text_primary">#17251C</color>
     <color name="text_secondary">#78857C</color>
+
 </resources>
