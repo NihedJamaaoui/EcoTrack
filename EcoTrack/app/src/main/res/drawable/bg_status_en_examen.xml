@@ -1,5 +1,5 @@
 <!-- bg_status_en_examen.xml -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#FFA000"/>
+    <solid android:color="@color/status_review_bg"/>
     <corners android:radius="8dp"/>
 </shape>

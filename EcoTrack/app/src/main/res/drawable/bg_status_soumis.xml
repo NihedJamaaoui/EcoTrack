@@ -1,5 +1,5 @@
 <!-- bg_status_soumis.xml -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#9E9E9E"/>
+    <solid android:color="@color/status_submitted_bg"/>
     <corners android:radius="8dp"/>
 </shape>

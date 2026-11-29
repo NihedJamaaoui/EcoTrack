@@ -38,16 +38,30 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Dashboard Modérateur : Launcher temporaire pour les tests -->
         <activity
-            android:name=".SplashActivity"
+            android:name=".ModeratorDashboardActivity"
             android:exported="true"
-            android:theme="@style/Theme.EcoTrack.Starting">
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Module Modérateur -->
+        <activity
+            android:name=".moderator.ModeratorReportsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".moderator.ModeratorReportDetailActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".moderator.ModeratorAnalyticsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".DashboardActivity"
             android:exported="false"
@@ -81,7 +95,7 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".ModeratorDashboardActivity"
+            android:name=".moderator.ReportLocationMapActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
     </application>
