@@ -3,9 +3,10 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/gray_light"
+    android:background="@color/surface_background"
     android:fillViewport="true"
-    android:clipToPadding="false">
+    android:clipToPadding="false"
+    android:overScrollMode="never">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -13,63 +14,98 @@
         android:orientation="vertical"
         android:paddingBottom="28dp">
 
-        <!-- HEADER -->
+        <!-- GREEN HEADER -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:background="@drawable/bg_header_gradient"
+            android:orientation="vertical"
+            android:background="@drawable/bg_report_header"
             android:paddingStart="20dp"
             android:paddingEnd="20dp"
-            android:paddingTop="38dp"
-            android:paddingBottom="26dp">
-
-            <ImageView
-                android:id="@+id/btnBack"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:padding="10dp"
-                android:background="@drawable/bg_back_circle"
-                android:src="@android:drawable/ic_menu_revert"
-                app:tint="@color/white" />
+            android:paddingTop="42dp"
+            android:paddingBottom="28dp">
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:layout_marginStart="14dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Nouveau signalement"
-                    android:textColor="@color/white"
-                    android:textSize="21sp"
-                    android:textStyle="bold" />
+                <ImageView
+                    android:id="@+id/btnBack"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:padding="11dp"
+                    android:background="@drawable/bg_report_back"
+                    android:src="@drawable/ic_arrow_back"
+                    android:contentDescription="@string/retour"
+                    app:tint="@color/white" />
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="Contribuez à protéger votre environnement"
-                    android:textColor="#DDF3DF"
-                    android:textSize="12sp"
-                    android:layout_marginTop="4dp" />
+                    android:layout_weight="1"
+                    android:layout_marginStart="14dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/nouveau_signalement"
+                        android:textColor="@color/white"
+                        android:textSize="21sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/contribuez_prot_ger_votre_environnement"
+                        android:textColor="#DDF3E5"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <com.airbnb.lottie.LottieAnimationView
+                    android:id="@+id/lottieReport"
+                    android:layout_width="100dp"
+                    android:layout_height="100dp"
+                    app:lottie_fileName="eco_leaf.json"
+                    app:lottie_autoPlay="true"
+                    app:lottie_loop="true" />
+
             </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:text="@string/report_header_tip"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:text="@string/report_header_subtitle"
+                android:textColor="#DDF3E5"
+                android:textSize="12sp" />
+
         </LinearLayout>
 
         <!-- FORM CARD -->
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardReportForm"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
             android:layout_marginEnd="16dp"
             android:layout_marginTop="20dp"
-            app:cardBackgroundColor="@color/white"
+            app:cardBackgroundColor="@color/card_white"
             app:cardCornerRadius="22dp"
-            app:cardElevation="3dp"
-            app:strokeColor="#E5EEE5"
+            app:cardElevation="2dp"
+            app:strokeColor="#E7EFE9"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -78,29 +114,31 @@
                 android:orientation="vertical"
                 android:padding="20dp">
 
-                <!-- PHOTO -->
+                <!-- PHOTO SECTION -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Photo du problème"
-                    android:textStyle="bold"
+                    android:text="@string/photo_du_probl_me"
                     android:textColor="@color/green_dark"
-                    android:textSize="15sp" />
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Ajoutez une photo pour mieux illustrer le problème"
-                    android:textSize="12sp"
-                    android:textColor="@color/gray_text"
-                    android:layout_marginTop="5dp" />
+                    android:layout_marginTop="5dp"
+                    android:text="@string/ajoutez_une_photo_pour_mieux_illustrer_le_probl_me"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
 
                 <FrameLayout
                     android:id="@+id/photoContainer"
                     android:layout_width="match_parent"
                     android:layout_height="220dp"
                     android:layout_marginTop="14dp"
-                    android:background="@drawable/bg_photo_placeholder">
+                    android:background="@drawable/bg_photo_placeholder"
+                    android:clickable="true"
+                    android:focusable="true">
 
                     <ImageView
                         android:id="@+id/ivPreview"
@@ -113,66 +151,69 @@
                         android:id="@+id/photoPlaceholder"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:orientation="vertical"
                         android:gravity="center"
+                        android:orientation="vertical"
                         android:padding="12dp">
 
                         <ImageView
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            android:src="@android:drawable/ic_menu_camera"
+                            android:layout_width="46dp"
+                            android:layout_height="46dp"
+                            android:src="@drawable/ic_add_photo"
                             app:tint="@color/green_primary" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Ajouter une photo"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
+                            android:layout_marginTop="9dp"
+                            android:text="@string/ajouter_une_photo"
                             android:textColor="@color/green_dark"
-                            android:layout_marginTop="10dp" />
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Caméra ou galerie"
-                            android:textSize="11sp"
-                            android:textColor="@color/gray_text"
-                            android:layout_marginTop="3dp" />
+                            android:layout_marginTop="3dp"
+                            android:text="@string/cam_ra_ou_galerie"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
 
                         <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal"
+                            android:layout_marginTop="12dp"
                             android:gravity="center"
-                            android:layout_marginTop="12dp">
+                            android:orientation="horizontal">
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnTakePhoto"
                                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="42dp"
-                                android:text="Caméra"
+                                android:text="@string/cam_ra"
                                 android:textAllCaps="false"
                                 android:textColor="@color/green_dark"
-                                app:strokeColor="@color/green_primary"
                                 app:cornerRadius="12dp"
-                                app:icon="@android:drawable/ic_menu_camera"
-                                app:iconTint="@color/green_primary" />
+                                app:icon="@drawable/ic_camera"
+                                app:iconTint="@color/green_primary"
+                                app:strokeColor="@color/green_primary"
+                                app:strokeWidth="1dp" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnPickGallery"
                                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="42dp"
-                                android:layout_marginStart="10dp"
-                                android:text="Galerie"
+                                android:layout_marginStart="9dp"
+                                android:text="@string/galerie"
                                 android:textAllCaps="false"
                                 android:textColor="@color/green_dark"
-                                app:strokeColor="@color/green_primary"
                                 app:cornerRadius="12dp"
-                                app:icon="@android:drawable/ic_menu_gallery"
-                                app:iconTint="@color/green_primary" />
+                                app:icon="@drawable/ic_gallery"
+                                app:iconTint="@color/green_primary"
+                                app:strokeColor="@color/green_primary"
+                                app:strokeWidth="1dp" />
+
                         </LinearLayout>
                     </LinearLayout>
 
@@ -182,23 +223,24 @@
                         android:layout_height="38dp"
                         android:layout_gravity="top|end"
                         android:layout_margin="10dp"
-                        android:padding="9dp"
-                        android:background="@drawable/bg_logo_circle"
-                        android:src="@android:drawable/ic_menu_close_clear_cancel"
-                        android:contentDescription="Supprimer la photo"
-                        app:tint="@color/error_red"
-                        android:visibility="gone" />
+                        android:background="@drawable/bg_remove_photo"
+                        android:contentDescription="@string/supprimer_la_photo"
+                        android:padding="10dp"
+                        android:src="@drawable/ic_close"
+                        android:visibility="gone"
+                        app:tint="@color/error_red" />
+
                 </FrameLayout>
 
                 <!-- CATEGORY -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Catégorie"
-                    android:textStyle="bold"
+                    android:layout_marginTop="25dp"
+                    android:text="@string/cat_gorie"
                     android:textColor="@color/green_dark"
                     android:textSize="15sp"
-                    android:layout_marginTop="26dp" />
+                    android:textStyle="bold" />
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilCategory"
@@ -206,11 +248,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="9dp"
-                    android:hint="Choisir une catégorie"
-                    app:boxCornerRadiusTopStart="13dp"
-                    app:boxCornerRadiusTopEnd="13dp"
-                    app:boxCornerRadiusBottomStart="13dp"
+                    android:hint="@string/choisir_une_cat_gorie"
                     app:boxCornerRadiusBottomEnd="13dp"
+                    app:boxCornerRadiusBottomStart="13dp"
+                    app:boxCornerRadiusTopEnd="13dp"
+                    app:boxCornerRadiusTopStart="13dp"
                     app:boxStrokeColor="@color/green_primary"
                     app:hintTextColor="@color/green_primary">
 
@@ -219,22 +261,23 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="none"
+                        android:paddingTop="15dp"
+                        android:paddingBottom="15dp"
                         android:textColor="@color/text_primary"
                         android:textSize="14sp"
-                        android:popupBackground="@color/white"
-                        android:dropDownVerticalOffset="4dp"
-                        android:dropDownHeight="wrap_content"/>
+                        android:dropDownHeight="wrap_content" />
+
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- DESCRIPTION -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Description"
-                    android:textStyle="bold"
+                    android:layout_marginTop="22dp"
+                    android:text="@string/description"
                     android:textColor="@color/green_dark"
                     android:textSize="15sp"
-                    android:layout_marginTop="22dp" />
+                    android:textStyle="bold" />
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilDescription"
@@ -242,82 +285,85 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="9dp"
-                    android:hint="Décrivez le problème..."
-                    app:boxCornerRadiusTopStart="13dp"
-                    app:boxCornerRadiusTopEnd="13dp"
-                    app:boxCornerRadiusBottomStart="13dp"
+                    android:hint="@string/d_crivez_le_probl_me"
                     app:boxCornerRadiusBottomEnd="13dp"
+                    app:boxCornerRadiusBottomStart="13dp"
+                    app:boxCornerRadiusTopEnd="13dp"
+                    app:boxCornerRadiusTopStart="13dp"
                     app:boxStrokeColor="@color/green_primary"
-                    app:hintTextColor="@color/green_primary"
                     app:counterEnabled="true"
                     app:counterMaxLength="300"
-                    app:counterTextColor="@color/gray_text">
+                    app:counterTextColor="@color/text_secondary"
+                    app:hintTextColor="@color/green_primary">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etDescription"
                         android:layout_width="match_parent"
                         android:layout_height="120dp"
                         android:gravity="top|start"
-                        android:paddingTop="14dp"
+                        android:inputType="textCapSentences|textMultiLine"
                         android:maxLength="300"
-                        android:inputType="textMultiLine"
+                        android:paddingTop="14dp"
                         android:textColor="@color/text_primary"
                         android:textSize="14sp" />
+
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- GPS -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Localisation GPS"
-                    android:textStyle="bold"
+                    android:layout_marginTop="22dp"
+                    android:text="@string/localisation_gps"
                     android:textColor="@color/green_dark"
                     android:textSize="15sp"
-                    android:layout_marginTop="22dp" />
+                    android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardLocation"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     app:cardBackgroundColor="@color/green_light"
-                    app:cardCornerRadius="14dp"
+                    app:cardCornerRadius="15dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="0dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
                         android:gravity="center_vertical"
+                        android:orientation="horizontal"
                         android:padding="12dp">
 
                         <ImageView
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:padding="4dp"
+                            android:layout_width="30dp"
+                            android:layout_height="30dp"
+                            android:padding="5dp"
                             android:src="@drawable/ic_map"
                             app:tint="@color/green_primary" />
 
                         <TextView
                             android:id="@+id/tvLocation"
                             android:layout_width="0dp"
-                            android:layout_weight="1"
                             android:layout_height="wrap_content"
-                            android:text="Position non récupérée"
-                            android:textSize="12sp"
+                            android:layout_marginStart="9dp"
+                            android:layout_weight="1"
+                            android:text="@string/position_non_r_cup_r_e"
                             android:textColor="@color/text_primary"
-                            android:layout_marginStart="9dp" />
+                            android:textSize="12sp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnLocate"
                             style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="wrap_content"
                             android:layout_height="42dp"
-                            android:text="Actualiser"
+                            android:text="@string/actualiser"
                             android:textAllCaps="false"
                             android:textColor="@color/green_dark"
-                            app:icon="@android:drawable/ic_popup_sync"
+                            app:icon="@drawable/ic_refresh"
                             app:iconTint="@color/green_primary" />
+
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -326,38 +372,43 @@
                     android:id="@+id/btnSubmit"
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
-                    android:layout_marginTop="28dp"
-                    android:text="Soumettre le signalement"
-                    android:textSize="15sp"
-                    android:textStyle="bold"
+                    android:layout_marginTop="27dp"
+                    android:text="@string/soumettre_le_signalement"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
-                    app:cornerRadius="15dp"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
                     app:backgroundTint="@color/green_primary"
-                    app:elevation="2dp" />
+                    app:cornerRadius="15dp"
+                    app:elevation="3dp"
+                    app:icon="@drawable/ic_send"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/white" />
 
                 <ProgressBar
                     android:id="@+id/progressSubmit"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:visibility="gone"
-                    android:layout_gravity="center"
-                    android:layout_marginTop="14dp"
-                    android:indeterminateTint="@color/green_primary" />
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="4dp"
+                    android:layout_marginTop="13dp"
+                    android:indeterminate="true"
+                    android:indeterminateTint="@color/green_primary"
+                    android:visibility="gone" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- FOOTER MESSAGE -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="Chaque signalement contribue à un environnement plus propre 🌱"
-            android:textSize="11sp"
-            android:textColor="@color/gray_text"
             android:layout_marginStart="24dp"
+            android:layout_marginTop="15dp"
             android:layout_marginEnd="24dp"
-            android:layout_marginTop="4dp" />
+            android:gravity="center"
+            android:text="@string/chaque_signalement_contribue_un_environnement_plus_propre"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp" />
 
     </LinearLayout>
 </ScrollView>

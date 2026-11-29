@@ -1,11 +1,13 @@
 package tn.isims.tp.ecotrack;
 
 import android.Manifest;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.Log;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.ImageView;
@@ -13,7 +15,8 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
-
+import com.google.android.material.card.MaterialCardView;
+import com.airbnb.lottie.LottieAnimationView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -42,9 +45,14 @@ import com.cloudinary.android.callback.UploadCallback;
 
 public class ReportActivity extends AppCompatActivity {
 
-    private static final String[] CATEGORIES = {
-            "Dépôt illégal", "Poubelle débordante", "Déchets", "Autre"
-    };
+    private String[] getCategories() {
+        return new String[]{
+                getString(R.string.cat_illegal_dump),
+                getString(R.string.cat_overflowing_bin),
+                getString(R.string.cat_waste),
+                getString(R.string.cat_other)
+        };
+    }
 
     private ImageView ivPreview, btnRemovePhoto;
     private LinearLayout photoPlaceholder;
@@ -60,7 +68,9 @@ public class ReportActivity extends AppCompatActivity {
 
     private double latitude = 0, longitude = 0;
     private boolean locationReady = false;
-
+    private MaterialCardView cardReportForm;
+    private MaterialCardView cardLocation;
+    private LottieAnimationView lottieReport;
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
 
@@ -79,18 +89,23 @@ public class ReportActivity extends AppCompatActivity {
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
 
-        mAuth = FirebaseAuth.getInstance();
-        db = FirebaseFirestore.getInstance();
-
         bindViews();
         setupCategoryDropdown();
         setupLaunchers();
         setupListeners();
+        setupVisualEffects();
+
         fetchLocation();
     }
 
     private void bindViews() {
-        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+        findViewById(R.id.btnBack).setOnClickListener(v -> {
+            finish();
+            overridePendingTransition(
+                    R.anim.activity_enter,
+                    R.anim.activity_exit
+            );
+        });
         ivPreview = findViewById(R.id.ivPreview);
         btnRemovePhoto = findViewById(R.id.btnRemovePhoto);
         photoPlaceholder = findViewById(R.id.photoPlaceholder);
@@ -102,17 +117,61 @@ public class ReportActivity extends AppCompatActivity {
         btnTakePhoto = findViewById(R.id.btnTakePhoto);
         btnPickGallery = findViewById(R.id.btnPickGallery);
         progressSubmit = findViewById(R.id.progressSubmit);
+        cardReportForm = findViewById(R.id.cardReportForm);
+        cardLocation = findViewById(R.id.cardLocation);
+        lottieReport = findViewById(R.id.lottieReport);
     }
 
     private void setupCategoryDropdown() {
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-                R.layout.item_category, CATEGORIES);
+        String[] categories = getCategories();
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                this,
+                R.layout.item_category,
+                categories
+        );
+
         autoCategory.setAdapter(adapter);
+
         autoCategory.setDropDownBackgroundDrawable(
                 new android.graphics.drawable.ColorDrawable(
                         android.graphics.Color.WHITE
                 )
         );
+    }
+
+    private void setupVisualEffects() {
+        if (lottieReport != null) {
+            try {
+                lottieReport.setAnimation("eco_leaf.json");
+                lottieReport.setRepeatCount(
+                        com.airbnb.lottie.LottieDrawable.INFINITE
+                );
+                lottieReport.playAnimation();
+            } catch (Exception e) {
+                lottieReport.setVisibility(View.GONE);
+                Log.e("Lottie", "Failed to load animation", e);
+            }
+        }
+    }
+
+    private void animateButton(View view) {
+        view.setOnTouchListener((v, event) -> {
+            switch (event.getAction()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    v.animate().scaleX(0.97f).scaleY(0.97f)
+                            .setDuration(90).start();
+                    break;
+
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    v.animate().scaleX(1f).scaleY(1f)
+                            .setDuration(120).start();
+                    break;
+            }
+
+            return false;
+        });
     }
 
     private void setupLaunchers() {
@@ -179,9 +238,26 @@ public class ReportActivity extends AppCompatActivity {
 
         btnRemovePhoto.setOnClickListener(v -> {
             selectedImageUri = null;
-            ivPreview.setVisibility(View.GONE);
-            btnRemovePhoto.setVisibility(View.GONE);
-            photoPlaceholder.setVisibility(View.VISIBLE);
+
+            Glide.with(this).clear(ivPreview);
+
+            ivPreview.animate()
+                    .alpha(0f)
+                    .setDuration(150)
+                    .withEndAction(() -> {
+                        ivPreview.setVisibility(View.GONE);
+                        ivPreview.setAlpha(1f);
+
+                        photoPlaceholder.setAlpha(0f);
+                        photoPlaceholder.setVisibility(View.VISIBLE);
+                        photoPlaceholder.animate()
+                                .alpha(1f)
+                                .setDuration(200)
+                                .start();
+
+                        btnRemovePhoto.setVisibility(View.GONE);
+                    })
+                    .start();
         });
 
         btnLocate.setOnClickListener(v -> {
@@ -223,10 +299,34 @@ public class ReportActivity extends AppCompatActivity {
 
     private void showPreview() {
         if (selectedImageUri == null) return;
-        Glide.with(this).load(selectedImageUri).centerCrop().into(ivPreview);
+
+        Glide.with(this)
+                .load(selectedImageUri)
+                .centerCrop()
+                .into(ivPreview);
+
+        photoPlaceholder.setVisibility(View.GONE);
         ivPreview.setVisibility(View.VISIBLE);
         btnRemovePhoto.setVisibility(View.VISIBLE);
-        photoPlaceholder.setVisibility(View.GONE);
+
+        ivPreview.setAlpha(0f);
+        ivPreview.setScaleX(0.96f);
+        ivPreview.setScaleY(0.96f);
+
+        ivPreview.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(300)
+                .start();
+
+        btnRemovePhoto.setScaleX(0f);
+        btnRemovePhoto.setScaleY(0f);
+        btnRemovePhoto.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(220)
+                .start();
     }
 
     private void fetchLocation() {
@@ -349,7 +449,7 @@ public class ReportActivity extends AppCompatActivity {
         db.collection("reports").add(data)
                 .addOnSuccessListener(docRef -> {
                     setLoading(false);
-                    Toast.makeText(this, "Signalement envoyé ✅", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Signalement envoyé", Toast.LENGTH_LONG).show();
                     startActivity(new Intent(this, MyReportsActivity.class));
                     finish();
                 })
@@ -360,7 +460,24 @@ public class ReportActivity extends AppCompatActivity {
     }
 
     private void setLoading(boolean loading) {
-        progressSubmit.setVisibility(loading ? View.VISIBLE : View.GONE);
+        progressSubmit.setVisibility(
+                loading ? View.VISIBLE : View.GONE
+        );
+
         btnSubmit.setEnabled(!loading);
+        btnTakePhoto.setEnabled(!loading);
+        btnPickGallery.setEnabled(!loading);
+        btnLocate.setEnabled(!loading);
+
+        btnSubmit.setText(
+                loading
+                        ? "Envoi en cours..."
+                        : getString(R.string.soumettre_le_signalement)
+        );
+
+        btnSubmit.animate()
+                .alpha(loading ? 0.75f : 1f)
+                .setDuration(180)
+                .start();
     }
 }
