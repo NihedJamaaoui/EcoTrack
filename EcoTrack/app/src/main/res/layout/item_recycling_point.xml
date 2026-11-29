@@ -34,7 +34,7 @@
                 android:id="@+id/tvName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Point de recyclage"
+                android:text="@string/point_de_recyclage"
                 android:textStyle="bold"
                 android:textSize="14sp"
                 android:textColor="@color/green_dark"/>
@@ -43,7 +43,7 @@
                 android:id="@+id/tvAddress"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Adresse"
+                android:text="@string/adresse"
                 android:textSize="12sp"
                 android:textColor="@color/gray_text"
                 android:maxLines="1"
@@ -53,7 +53,7 @@
                 android:id="@+id/tvMaterials"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Papier • Plastique"
+                android:text="@string/papier_plastique"
                 android:textSize="11sp"
                 android:textColor="@color/green_primary"
                 android:layout_marginTop="2dp"/>

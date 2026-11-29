@@ -1,8 +1,11 @@
+
 package tn.isims.tp.ecotrack;
 
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.Log;
+import android.util.Patterns;
 import android.view.View;
 import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
@@ -15,18 +18,32 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 public class LoginActivity extends AppCompatActivity {
 
+    private static final String TAG = "LOGIN_DEBUG";
+
     private FirebaseAuth mAuth;
-    private TextInputLayout tilEmail, tilPassword;
-    private TextInputEditText etEmail, etPassword;
-    private TextView btnLogin, btnGoToSignup;
-    private ProgressBar progressBar;
+    private FirebaseFirestore db;
+
+    private TextInputLayout tilEmail;
+    private TextInputLayout tilPassword;
+
+    private TextInputEditText etEmail;
+    private TextInputEditText etPassword;
+
+    private MaterialButton btnLogin;
+    private MaterialButton btnGoToSignup;
+
     private TextView tvForgotPassword;
+    private ProgressBar progressBar;
+
+    private boolean isLoading = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,158 +51,421 @@ public class LoginActivity extends AppCompatActivity {
         setContentView(R.layout.activity_login);
 
         mAuth = FirebaseAuth.getInstance();
+        db = FirebaseFirestore.getInstance();
+
+        bindViews();
+        setupListeners();
+        playEntranceAnimations();
+    }
+
+    // =====================================================
+    // INITIALIZATION
+    // =====================================================
+
+    private void bindViews() {
 
         tilEmail = findViewById(R.id.tilEmail);
         tilPassword = findViewById(R.id.tilPassword);
+
         etEmail = findViewById(R.id.etEmail);
         etPassword = findViewById(R.id.etPassword);
+
         btnLogin = findViewById(R.id.btnLogin);
         btnGoToSignup = findViewById(R.id.btnGoToSignup);
-        progressBar = findViewById(R.id.progressBarLogin);
-        tvForgotPassword = findViewById(R.id.tvForgotPassword);
 
-        playEntranceAnimations();
+        tvForgotPassword = findViewById(R.id.tvForgotPassword);
+        progressBar = findViewById(R.id.progressBarLogin);
+    }
+
+    private void setupListeners() {
+
         btnLogin.setOnClickListener(v -> loginUser());
-        btnLogin.setOnTouchListener((v, event) -> {
-            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
-                v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(100).start();
-            } else if (event.getAction() == android.view.MotionEvent.ACTION_UP
-                    || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
-                v.animate().scaleX(1f).scaleY(1f).setDuration(100).start();
-            }
-            return false;
-        });
+
         btnGoToSignup.setOnClickListener(v -> goToSignup());
-        btnGoToSignup.setOnTouchListener((v, event) -> {
-            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
-                v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(100).start();
-            } else if (event.getAction() == android.view.MotionEvent.ACTION_UP
-                    || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
-                v.animate().scaleX(1f).scaleY(1f).setDuration(100).start();
-            }
-            return false;
-        });
+
         tvForgotPassword.setOnClickListener(v -> resetPassword());
     }
 
+    // =====================================================
+    // LOGIN VALIDATION
+    // =====================================================
+
     private void loginUser() {
-        String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
-        String password = etPassword.getText() != null ? etPassword.getText().toString().trim() : "";
+
+        if (isLoading) return;
+
+        String email = getText(etEmail).trim();
+
+        // Ne pas utiliser trim() sur le mot de passe.
+        String password = getText(etPassword);
+
+        clearErrors();
+
+        if (TextUtils.isEmpty(email)) {
+
+            showError(
+                    tilEmail,
+                    "Adresse e-mail requise",
+                    etEmail
+            );
+
+            return;
+        }
+
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+
+            showError(
+                    tilEmail,
+                    "Adresse e-mail invalide",
+                    etEmail
+            );
+
+            return;
+        }
+
+        if (TextUtils.isEmpty(password)) {
+
+            showError(
+                    tilPassword,
+                    "Mot de passe requis",
+                    etPassword
+            );
+
+            return;
+        }
+
+        authenticateUser(email, password);
+    }
+
+    private String getText(TextInputEditText editText) {
+
+        return editText.getText() != null
+                ? editText.getText().toString()
+                : "";
+    }
+
+    private void clearErrors() {
 
         tilEmail.setError(null);
         tilPassword.setError(null);
+    }
 
-        if (TextUtils.isEmpty(email)) {
-            tilEmail.setError("Email requis");
-            tilEmail.startAnimation(AnimationUtils.loadAnimation(this, R.anim.shake));
-            return;
-        }
-        if (TextUtils.isEmpty(password)) {
-            tilPassword.setError("Mot de passe requis");
-            tilPassword.startAnimation(AnimationUtils.loadAnimation(this, R.anim.shake));
-            return;
-        }
+    private void showError(
+            TextInputLayout layout,
+            String message,
+            View field
+    ) {
+
+        layout.setError(message);
+
+        Animation shake = AnimationUtils.loadAnimation(
+                this,
+                R.anim.shake
+        );
+
+        field.startAnimation(shake);
+        field.requestFocus();
+    }
+
+    // =====================================================
+    // FIREBASE AUTHENTICATION
+    // =====================================================
+
+    private void authenticateUser(
+            String email,
+            String password
+    ) {
 
         setLoading(true);
 
         mAuth.signInWithEmailAndPassword(email, password)
                 .addOnCompleteListener(this, task -> {
-                    setLoading(false);
-                    if (task.isSuccessful()) {
-                        FirebaseUser user = mAuth.getCurrentUser();
-                        if (user != null) {
-                            redirectByRole(user.getUid());
-                        }
-                    } else {
-                        String msg = task.getException() != null ? task.getException().getMessage() : "Erreur";
-                        Toast.makeText(LoginActivity.this, "Échec : " + msg, Toast.LENGTH_LONG).show();
+
+                    if (!task.isSuccessful()) {
+
+                        setLoading(false);
+
+                        String message = task.getException() != null
+                                ? task.getException().getMessage()
+                                : "Erreur de connexion";
+
+                        Log.e(TAG, "Authentication failed", task.getException());
+
+                        Toast.makeText(
+                                this,
+                                "Échec de connexion : " + message,
+                                Toast.LENGTH_LONG
+                        ).show();
+
+                        return;
                     }
+
+                    FirebaseUser user = mAuth.getCurrentUser();
+
+                    if (user == null) {
+
+                        setLoading(false);
+
+                        Toast.makeText(
+                                this,
+                                "Utilisateur introuvable",
+                                Toast.LENGTH_LONG
+                        ).show();
+
+                        return;
+                    }
+
+                    Log.d(TAG, "Authentication successful: " + user.getUid());
+
+                    // On conserve le chargement pendant la lecture
+                    // du document utilisateur dans Firestore.
+                    redirectByRole(user.getUid());
                 });
     }
 
-    private void redirectByRole(String uid) {
-        setLoading(true);
-        android.util.Log.d("ROLE_DEBUG", "=== redirectByRole START ===");
-        android.util.Log.d("ROLE_DEBUG", "UID connecté : " + uid);
+    // =====================================================
+    // ROLE-BASED REDIRECTION
+    // =====================================================
 
-        FirebaseFirestore.getInstance().collection("users").document(uid)
+    private void redirectByRole(String uid) {
+
+        setLoading(true);
+
+        Log.d(TAG, "Reading users/" + uid);
+
+        db.collection("users")
+                .document(uid)
                 .get()
                 .addOnSuccessListener(doc -> {
-                    setLoading(false);
-                    android.util.Log.d("ROLE_DEBUG", "Document existe : " + doc.exists());
 
-                    if (doc.exists()) {
-                        android.util.Log.d("ROLE_DEBUG", "Données brutes : " + doc.getData());
-                        String role = doc.getString("role");
-                        String email = doc.getString("email");
-                        android.util.Log.d("ROLE_DEBUG", "role = [" + role + "]");
-                        android.util.Log.d("ROLE_DEBUG", "email = " + email);
-                        android.util.Log.d("ROLE_DEBUG", "isModerator = " + "moderator".equals(role));
+                    if (!doc.exists()) {
 
-                        Intent intent;
-                        if ("moderator".equals(role)) {
-                            android.util.Log.d("ROLE_DEBUG", "→ Redirection vers MODERATOR dashboard");
-                            intent = new Intent(LoginActivity.this, ModeratorDashboardActivity.class);
-                        } else {
-                            android.util.Log.d("ROLE_DEBUG", "→ Redirection vers RESIDENT dashboard");
-                            intent = new Intent(LoginActivity.this, DashboardActivity.class);
-                        }
-                        startActivity(intent);
-                        overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
-                        finish();
+                        handleMissingProfile();
+
+                        return;
+                    }
+
+                    String role = doc.getString("role");
+
+                    Log.d(TAG, "Firestore user data: " + doc.getData());
+                    Log.d(TAG, "Detected role: " + role);
+
+                    if ("moderator".equalsIgnoreCase(role)) {
+
+                        openDashboard(ModeratorDashboardActivity.class);
+
+                    } else if ("resident".equalsIgnoreCase(role)) {
+
+                        openDashboard(DashboardActivity.class);
+
                     } else {
-                        android.util.Log.e("ROLE_DEBUG", "❌ Document users/" + uid + " INTROUVABLE !");
-                        android.util.Log.e("ROLE_DEBUG", "Vérifie que l'ID du doc Firestore = UID Auth");
-                        // Fallback : dashboard résident
-                        startActivity(new Intent(LoginActivity.this, DashboardActivity.class));
-                        finish();
+
+                        handleInvalidRole(role);
                     }
                 })
                 .addOnFailureListener(e -> {
+
+                    Log.e(TAG, "Firestore role loading failed", e);
+
                     setLoading(false);
-                    android.util.Log.e("ROLE_DEBUG", "❌ ERREUR Firestore : " + e.getMessage(), e);
-                    Toast.makeText(this, "Erreur : " + e.getMessage(), Toast.LENGTH_LONG).show();
+
+                    Toast.makeText(
+                            this,
+                            "Impossible de récupérer votre profil. Vérifiez votre connexion.",
+                            Toast.LENGTH_LONG
+                    ).show();
+
+                    // On évite de laisser une session ouverte
+                    // si les droits et le rôle n'ont pas pu être vérifiés.
+                    mAuth.signOut();
                 });
     }
+
+    private void openDashboard(Class<?> destination) {
+
+        setLoading(false);
+
+        Intent intent = new Intent(this, destination);
+
+        intent.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK |
+                        Intent.FLAG_ACTIVITY_CLEAR_TASK
+        );
+
+        startActivity(intent);
+
+        overridePendingTransition(
+                R.anim.slide_in_right,
+                R.anim.slide_out_left
+        );
+
+        finish();
+    }
+
+    private void handleMissingProfile() {
+
+        Log.e(TAG, "User document does not exist in Firestore");
+
+        setLoading(false);
+        mAuth.signOut();
+
+        Toast.makeText(
+                this,
+                "Profil utilisateur introuvable. Contactez l'administrateur.",
+                Toast.LENGTH_LONG
+        ).show();
+    }
+
+    private void handleInvalidRole(String role) {
+
+        Log.e(TAG, "Unknown user role: " + role);
+
+        setLoading(false);
+        mAuth.signOut();
+
+        Toast.makeText(
+                this,
+                "Rôle utilisateur invalide. Contactez l'administrateur.",
+                Toast.LENGTH_LONG
+        ).show();
+    }
+
+    // =====================================================
+    // FORGOT PASSWORD
+    // =====================================================
+
     private void resetPassword() {
-        String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
+
+        if (isLoading) return;
+
+        String email = getText(etEmail).trim();
+
+        tilEmail.setError(null);
+
         if (TextUtils.isEmpty(email)) {
-            tilEmail.setError("Entrez votre email pour réinitialiser");
+
+            showError(
+                    tilEmail,
+                    "Entrez votre adresse e-mail",
+                    etEmail
+            );
+
             return;
         }
+
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+
+            showError(
+                    tilEmail,
+                    "Adresse e-mail invalide",
+                    etEmail
+            );
+
+            return;
+        }
+
+        setLoading(true);
+
         mAuth.sendPasswordResetEmail(email)
-                .addOnCompleteListener(task -> {
+                .addOnCompleteListener(this, task -> {
+
+                    setLoading(false);
+
                     if (task.isSuccessful()) {
-                        Toast.makeText(LoginActivity.this, "Email de réinitialisation envoyé", Toast.LENGTH_LONG).show();
+
+                        Toast.makeText(
+                                this,
+                                "E-mail de réinitialisation envoyé. Vérifiez votre boîte mail.",
+                                Toast.LENGTH_LONG
+                        ).show();
+
                     } else {
-                        Toast.makeText(LoginActivity.this, "Erreur d'envoi", Toast.LENGTH_LONG).show();
+
+                        Log.e(TAG, "Password reset failed", task.getException());
+
+                        Toast.makeText(
+                                this,
+                                "Impossible d'envoyer l'e-mail de réinitialisation.",
+                                Toast.LENGTH_LONG
+                        ).show();
                     }
                 });
     }
 
+    // =====================================================
+    // NAVIGATION
+    // =====================================================
+
     private void goToSignup() {
-        startActivity(new Intent(LoginActivity.this, SignupActivity.class));
-        overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left);
+
+        if (isLoading) return;
+
+        startActivity(
+                new Intent(
+                        LoginActivity.this,
+                        SignupActivity.class
+                )
+        );
+
+        overridePendingTransition(
+                R.anim.slide_in_right,
+                R.anim.slide_out_left
+        );
     }
+
+    // =====================================================
+    // LOADING
+    // =====================================================
 
     private void setLoading(boolean loading) {
-        progressBar.setVisibility(loading ? View.VISIBLE : View.GONE);
+
+        isLoading = loading;
+
+        progressBar.setVisibility(
+                loading ? View.VISIBLE : View.GONE
+        );
+
         btnLogin.setEnabled(!loading);
+        btnGoToSignup.setEnabled(!loading);
+        tvForgotPassword.setEnabled(!loading);
+
+        etEmail.setEnabled(!loading);
+        etPassword.setEnabled(!loading);
+
+        btnLogin.setAlpha(loading ? 0.65f : 1f);
     }
 
+    // =====================================================
+    // ENTRANCE ANIMATIONS
+    // =====================================================
+
     private void playEntranceAnimations() {
+
         View header = findViewById(R.id.headerContainer);
         View card = findViewById(R.id.cardForm);
-        View ivLogo = findViewById(R.id.ivLogoLogin);
+        View logo = findViewById(R.id.ivLogoLogin);
 
-        ivLogo.startAnimation(AnimationUtils.loadAnimation(this, R.anim.scale_in));
+        Animation logoAnimation = AnimationUtils.loadAnimation(
+                this,
+                R.anim.scale_in
+        );
 
-        Animation slideUp = AnimationUtils.loadAnimation(this, R.anim.slide_up_fade);
-        slideUp.setStartOffset(150);
-        header.startAnimation(slideUp);
+        logo.startAnimation(logoAnimation);
 
-        Animation cardAnim = AnimationUtils.loadAnimation(this, R.anim.slide_up_fade);
-        cardAnim.setStartOffset(350);
-        card.startAnimation(cardAnim);
+        Animation headerAnimation = AnimationUtils.loadAnimation(
+                this,
+                R.anim.slide_up_fade
+        );
+
+        headerAnimation.setStartOffset(150);
+        header.startAnimation(headerAnimation);
+
+        Animation cardAnimation = AnimationUtils.loadAnimation(
+                this,
+                R.anim.slide_up_fade
+        );
+
+        cardAnimation.setStartOffset(350);
+        card.startAnimation(cardAnimation);
     }
 }

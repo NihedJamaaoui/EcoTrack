@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Marker shadow -->
+    <item
+        android:bottom="2dp">
+        <shape android:shape="oval">
+            <solid android:color="#33000000"/>
+            <size
+                android:width="42dp"
+                android:height="42dp"/>
+        </shape>
+    </item>
+
+    <!-- Marker body -->
+    <item android:bottom="9dp">
+        <shape android:shape="oval">
+            <solid android:color="#219653"/>
+            <stroke
+                android:width="3dp"
+                android:color="@android:color/white"/>
+            <size
+                android:width="42dp"
+                android:height="42dp"/>
+        </shape>
+    </item>
+
+    <!-- Marker point -->
+    <item
+        android:width="15dp"
+        android:height="15dp"
+        android:gravity="bottom|center_horizontal"
+        android:bottom="2dp">
+        <rotate android:fromDegrees="45">
+            <shape android:shape="rectangle">
+                <solid android:color="#219653"/>
+            </shape>
+        </rotate>
+    </item>
+
+</layer-list>

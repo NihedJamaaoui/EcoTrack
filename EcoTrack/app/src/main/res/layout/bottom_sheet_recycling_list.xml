@@ -23,7 +23,7 @@
         android:id="@+id/tvPointsCount"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Points à proximité"
+        android:text="@string/points_proximit"
         android:textStyle="bold"
         android:textColor="@color/green_dark"
         android:textSize="14sp"

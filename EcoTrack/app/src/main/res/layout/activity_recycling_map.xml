@@ -3,139 +3,289 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="#F5F8F5">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Header -->
+        <!-- HEADER -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
+            android:gravity="center_vertical"
             android:background="@drawable/bg_header_gradient"
-            android:padding="20dp"
-            android:paddingTop="32dp"
-            android:gravity="center_vertical">
+            android:paddingStart="18dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="34dp"
+            android:paddingBottom="20dp">
 
             <ImageView
                 android:id="@+id/btnBack"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:src="@android:drawable/ic_menu_revert"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:padding="10dp"
+                android:src="@drawable/ic_arrow_back"
+                android:background="@drawable/bg_map_back"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="@string/retour"
                 app:tint="@color/white"/>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:layout_marginStart="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/points_de_recyclage"
+                    android:textColor="@color/white"
+                    android:textSize="21sp"
+                    android:textStyle="bold"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="@string/explorez_les_points_pres_de_vous"
+                    android:textColor="#DDF5E5"
+                    android:textSize="12sp"/>
+
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:src="@drawable/ic_recycle"
+                android:padding="7dp"
+                app:tint="@color/white"/>
+
+        </LinearLayout>
+
+        <!-- FILTER SECTION -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@color/white"
+            android:paddingTop="13dp"
+            android:paddingBottom="10dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Points de recyclage"
-                android:textColor="@color/white"
-                android:textSize="20sp"
+                android:layout_marginStart="18dp"
+                android:layout_marginBottom="9dp"
+                android:text="@string/filtrer_par_matiere"
+                android:textColor="@color/text_primary"
                 android:textStyle="bold"
-                android:layout_marginStart="16dp"/>
+                android:textSize="13sp"/>
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none"
+                android:overScrollMode="never">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupMaterials"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    app:singleSelection="true"
+                    app:selectionRequired="true"
+                    app:chipSpacingHorizontal="8dp">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipAll"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:checkable="true"
+                        android:checked="true"
+                        android:text="@string/tous"
+                        app:chipBackgroundColor="@color/chip_selector"
+                        app:chipStrokeWidth="0dp"
+                        app:checkedIconVisible="false"/>
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipPapier"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:checkable="true"
+                        android:text="@string/papier"
+                        app:chipBackgroundColor="@color/chip_selector"
+                        app:chipStrokeWidth="0dp"
+                        app:checkedIconVisible="false"/>
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipPlastique"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:checkable="true"
+                        android:text="@string/plastique"
+                        app:chipBackgroundColor="@color/chip_selector"
+                        app:chipStrokeWidth="0dp"
+                        app:checkedIconVisible="false"/>
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipVerre"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:checkable="true"
+                        android:text="@string/verre"
+                        app:chipBackgroundColor="@color/chip_selector"
+                        app:chipStrokeWidth="0dp"
+                        app:checkedIconVisible="false"/>
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMetal"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:checkable="true"
+                        android:text="@string/m_tal"
+                        app:chipBackgroundColor="@color/chip_selector"
+                        app:chipStrokeWidth="0dp"
+                        app:checkedIconVisible="false"/>
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipElectronique"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:checkable="true"
+                        android:text="@string/lectronique"
+                        app:chipBackgroundColor="@color/chip_selector"
+                        app:chipStrokeWidth="0dp"
+                        app:checkedIconVisible="false"/>
+
+                </com.google.android.material.chip.ChipGroup>
+            </HorizontalScrollView>
+
         </LinearLayout>
 
-        <!-- Filtres matières -->
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@color/white"
-            android:scrollbars="none"
-            android:paddingVertical="12dp">
-
-            <LinearLayout
-                android:id="@+id/chipsContainer"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp">
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipAll"
-                    style="@style/Widget.MaterialComponents.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Tous"
-                    android:background="@color/green_light"
-                    android:checked="true"
-                    android:layout_marginEnd="8dp"/>
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipPapier"
-                    style="@style/Widget.MaterialComponents.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Papier"
-                    android:background="@color/green_light"
-                    android:layout_marginEnd="8dp"/>
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipPlastique"
-                    style="@style/Widget.MaterialComponents.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Plastique"
-                    android:background="@color/green_light"
-                    android:layout_marginEnd="8dp"/>
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipVerre"
-                    style="@style/Widget.MaterialComponents.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Verre"
-                    android:background="@color/green_light"
-                    android:layout_marginEnd="8dp"/>
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipMetal"
-                    style="@style/Widget.MaterialComponents.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Métal"
-                    android:background="@color/green_light"
-                    android:layout_marginEnd="8dp"/>
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipElectronique"
-                    style="@style/Widget.MaterialComponents.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Électronique"
-                    android:background="@color/green_light" />
-
-            </LinearLayout>
-        </HorizontalScrollView>
-
+        <!-- MAP TOOLBAR -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/white"
-            >
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnMyLocation"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:layout_margin="12dp"
-            android:text="Ma position"
-            android:textAllCaps="false"
-            android:textColor="@color/green_dark"
-            app:backgroundTint="@color/white"
-            app:cornerRadius="12dp"
-            app:icon="@drawable/ic_my_location"
-            app:iconTint="@color/green_primary" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="9dp"
+            android:paddingBottom="9dp"
+            android:background="@color/white">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvMapSubtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/explorez_la_carte"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold"/>
+
+                <TextView
+                    android:id="@+id/tvPointsCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="0 point(s) trouvé(s)"
+                    android:textColor="@color/gray_text"
+                    android:textSize="11sp"/>
+
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnMyLocation"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:text="@string/ma_position"
+                android:textAllCaps="false"
+                android:textSize="12sp"
+                android:textColor="@color/green_dark"
+                app:backgroundTint="#E9F7EE"
+                app:cornerRadius="13dp"
+                app:icon="@drawable/ic_my_location"
+                app:iconTint="@color/green_primary"
+                app:iconPadding="6dp"
+                app:elevation="0dp"/>
+
         </LinearLayout>
-        <!-- Carte -->
-        <org.osmdroid.views.MapView
-            android:id="@+id/mapView"
+
+        <!-- MAP -->
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"/>
+            android:layout_weight="1">
+
+            <org.osmdroid.views.MapView
+                android:id="@+id/mapView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"/>
+
+            <!-- Map zoom controls -->
+            <LinearLayout
+                android:layout_width="44dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end|top"
+                android:layout_margin="14dp"
+                android:orientation="vertical"
+                android:background="@drawable/bg_map_controls"
+                android:elevation="5dp">
+
+                <ImageView
+                    android:id="@+id/btnZoomIn"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_zoom_in"
+                    android:contentDescription="@string/zoom_in"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:tint="@color/green_dark"/>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="#EEEEEE"/>
+
+                <ImageView
+                    android:id="@+id/btnZoomOut"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_zoom_out"
+                    android:contentDescription="@string/zoom_out"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:tint="@color/green_dark"/>
+
+            </LinearLayout>
+
+        </FrameLayout>
+
     </LinearLayout>
 
-    <!-- Bottom Sheet pour la liste -->
+    <!-- Existing bottom sheet -->
     <include layout="@layout/bottom_sheet_recycling_list"/>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -7,3 +7,9 @@
     <corners android:radius="8dp"/>
 
 </shape>
+
+    <!-- Previous version kept for reference:
+    <solid android:color="#990F2818" />
+    -->
+
+  

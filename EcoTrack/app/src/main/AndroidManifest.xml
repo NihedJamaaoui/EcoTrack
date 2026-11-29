@@ -38,17 +38,21 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- Dashboard Modérateur : Launcher temporaire pour les tests -->
         <activity
-            android:name=".ModeratorDashboardActivity"
+            android:name=".LoginActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
         </activity>
+        <activity
+          android:name=".ModeratorDashboardActivity"
+          android:exported="false"
+          android:windowSoftInputMode="adjustResize" />
         <!-- Module Modérateur -->
         <activity
             android:name=".moderator.ModeratorReportsActivity"
@@ -70,10 +74,7 @@
             android:name=".SignupActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".LoginActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
+        
         <activity
             android:name=".ReportActivity"
             android:exported="false"
@@ -96,6 +97,18 @@
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".moderator.ReportLocationMapActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ProfileActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ChallengesActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ChallengeDetailActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
     </application>

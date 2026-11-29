@@ -4,10 +4,12 @@ public class User {
     public String uid;
     public String email;
     public String displayName;
-    public String role;      // "resident" ou "moderator"
+    public String role;
+    public String photoUrl;          // ← AJOUT (URL Cloudinary)
     public long points;
     public long monthlyActions;
     public long weeklyProgress;
+    public java.util.List<String> badges;
 
     public User() {}
 
