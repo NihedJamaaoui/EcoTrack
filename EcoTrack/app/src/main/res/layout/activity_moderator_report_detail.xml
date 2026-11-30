@@ -161,7 +161,132 @@
             </LinearLayout>
 
         </com.google.android.material.card.MaterialCardView>
+        <!-- ========================= -->
+        <!-- AI ANALYSIS CARD -->
+        <!-- ========================= -->
 
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardAIAnalysis"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="16dp"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="2dp"
+            app:cardBackgroundColor="@color/card_white"
+            app:strokeColor="#DCEFE3"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <!-- TITLE -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <!-- <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:src="@drawable/ic_ai"
+                        app:tint="@color/green_primary"/> -->
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:text="Analyse intelligente"
+                        android:textColor="@color/green_dark"
+                        android:textSize="17sp"
+                        android:textStyle="bold"/>
+
+                </LinearLayout>
+
+                <!-- AI STATUS -->
+                <TextView
+                    android:id="@+id/tvAiStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="7dp"
+                    android:text="Analyse IA"
+                    android:textStyle="bold"
+                    android:textSize="13sp"/>
+
+                <!-- HUMAN REVIEW -->
+                <TextView
+                    android:id="@+id/tvHumanReviewRequired"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:padding="12dp"
+                    android:text="Vérification humaine requise"
+                    android:textColor="#8A5700"
+                    android:background="#FFF3D6"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"/>
+
+                <!-- CHECKS -->
+                <TextView
+                    android:id="@+id/tvAiChecks"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="5dp"/>
+
+                <!-- EXPLANATION -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="Explication de l'analyse"
+                    android:textColor="@color/green_dark"
+                    android:textStyle="bold"
+                    android:textSize="14sp"/>
+
+                <TextView
+                    android:id="@+id/tvAiExplanation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp"/>
+
+                <!-- CORRECTION MESSAGE -->
+                <TextView
+                    android:id="@+id/tvAiCorrectionMessage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:padding="12dp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:background="#FFF3D6"
+                    android:visibility="gone"/>
+
+                <!-- CONFIDENCE -->
+                <TextView
+                    android:id="@+id/tvAiConfidence"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"/>
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
         <!-- LOCATION CARD -->
 
         <com.google.android.material.card.MaterialCardView

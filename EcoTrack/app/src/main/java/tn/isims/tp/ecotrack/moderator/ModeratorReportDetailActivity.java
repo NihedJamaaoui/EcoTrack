@@ -11,6 +11,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.bumptech.glide.Glide;
 import com.google.android.material.button.MaterialButton;
@@ -21,16 +22,23 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.GeoPoint;
 
+import java.util.Map;
+
 import tn.isims.tp.ecotrack.R;
 import tn.isims.tp.ecotrack.services.ReportModerationService;
 
 public class ModeratorReportDetailActivity extends AppCompatActivity {
+
+ // =====================================================
+ // VARIABLES
+ // =====================================================
 
  private String reportId;
  private String currentStatus = "SOUMIS";
 
  private GeoPoint reportLocation;
 
+ // Report information
  private ImageView ivReportPhoto;
 
  private TextView tvCategory;
@@ -48,13 +56,30 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
  private MaterialButton btnPrimaryAction;
  private MaterialButton btnSecondaryAction;
 
+ // AI Analysis
+ private MaterialCardView cardAIAnalysis;
+
+ private TextView tvAiStatus;
+ private TextView tvHumanReviewRequired;
+ private TextView tvAiChecks;
+ private TextView tvAiExplanation;
+ private TextView tvAiCorrectionMessage;
+ private TextView tvAiConfidence;
+
+ // Service
  private final ReportModerationService moderationService =
          new ReportModerationService();
 
  private boolean isSaving = false;
 
+
+ // =====================================================
+ // ON CREATE
+ // =====================================================
+
  @Override
  protected void onCreate(Bundle savedInstanceState) {
+
   super.onCreate(savedInstanceState);
 
   setContentView(R.layout.activity_moderator_report_detail);
@@ -79,12 +104,14 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
   loadReport();
  }
 
+
  // =====================================================
- // INITIALISATION
+ // INITIALISATION DES VUES
  // =====================================================
 
  private void initializeViews() {
 
+  // Report information
   ivReportPhoto = findViewById(R.id.ivReportPhoto);
 
   tvCategory = findViewById(R.id.tvDetailCategory);
@@ -101,14 +128,36 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
 
   btnPrimaryAction = findViewById(R.id.btnPrimaryAction);
   btnSecondaryAction = findViewById(R.id.btnSecondaryAction);
+
+  // AI Analysis
+  cardAIAnalysis = findViewById(R.id.cardAIAnalysis);
+
+  tvAiStatus = findViewById(R.id.tvAiStatus);
+  tvHumanReviewRequired =
+          findViewById(R.id.tvHumanReviewRequired);
+
+  tvAiChecks = findViewById(R.id.tvAiChecks);
+  tvAiExplanation = findViewById(R.id.tvAiExplanation);
+
+  tvAiCorrectionMessage =
+          findViewById(R.id.tvAiCorrectionMessage);
+
+  tvAiConfidence = findViewById(R.id.tvAiConfidence);
  }
+
+
+ // =====================================================
+ // LISTENERS
+ // =====================================================
 
  private void setupListeners() {
 
-  findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+  findViewById(R.id.btnBack)
+          .setOnClickListener(v -> finish());
 
   cardLocation.setOnClickListener(v -> openLocationMap());
 
+  // PRIMARY ACTION
   btnPrimaryAction.setOnClickListener(v -> {
 
    if (isSaving) return;
@@ -116,32 +165,39 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
    switch (currentStatus) {
 
     case "SOUMIS":
+
      updateStatus("EN_EXAMEN");
      break;
 
     case "EN_EXAMEN":
+
      updateStatus("EN_COURS");
      break;
 
     case "EN_COURS":
+
      confirmResolution();
      break;
    }
   });
 
+  // SECONDARY ACTION
   btnSecondaryAction.setOnClickListener(v -> {
 
    if (isSaving) return;
 
    if ("EN_EXAMEN".equals(currentStatus)) {
+
     confirmResolution();
    }
 
    else if ("EN_COURS".equals(currentStatus)) {
+
     updateStatus("EN_EXAMEN");
    }
   });
  }
+
 
  // =====================================================
  // CHARGEMENT FIRESTORE
@@ -163,10 +219,17 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
            ).show();
           });
  }
+
+
+ // =====================================================
+ // CHARGEMENT NOM RESIDENT
+ // =====================================================
+
  private void loadReporterName(String userId) {
 
   if (userId == null || userId.trim().isEmpty()) {
-   tvReporter.setText("Résident");
+
+   tvReporter.setText("Résident non identifié");
    return;
   }
 
@@ -178,22 +241,35 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
 
            if (document.exists()) {
 
-            String displayName = document.getString("displayName");
+            String displayName =
+                    document.getString("displayName");
 
-            if (displayName != null && !displayName.trim().isEmpty()) {
+            if (displayName != null
+                    && !displayName.trim().isEmpty()) {
+
              tvReporter.setText(displayName.trim());
+
             } else {
+
              tvReporter.setText("Résident");
             }
 
            } else {
+
             tvReporter.setText("Résident");
            }
           })
           .addOnFailureListener(error -> {
+
            tvReporter.setText("Résident");
           });
  }
+
+
+ // =====================================================
+ // AFFICHAGE DU SIGNALEMENT
+ // =====================================================
+
  private void displayReport(DocumentSnapshot document) {
 
   if (!document.exists()) {
@@ -208,47 +284,68 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
    return;
   }
 
+  // -----------------------------------------
   // CATEGORIE
+  // -----------------------------------------
 
   String category = document.getString("category");
 
   if (category == null || category.trim().isEmpty()) {
+
    category = "Catégorie non renseignée";
   }
 
   tvCategory.setText(category);
 
+
+  // -----------------------------------------
   // DESCRIPTION
+  // -----------------------------------------
 
   String description = document.getString("description");
 
   if (description == null || description.trim().isEmpty()) {
+
    description = "Aucune description fournie.";
   }
 
   tvDescription.setText(description);
 
-  // DECLARANT
+
+  // -----------------------------------------
+  // RESIDENT
+  // -----------------------------------------
 
   String userId = document.getString("userId");
-  loadReporterName(userId);
+
   if (userId == null || userId.trim().isEmpty()) {
-   userId = "Non renseigné";
+
+   tvReporter.setText("Résident non identifié");
+
+  } else {
+
+   loadReporterName(userId);
   }
 
-  tvReporter.setText(userId);
 
+  // -----------------------------------------
   // STATUT
+  // -----------------------------------------
 
   currentStatus = document.getString("status");
 
-  if (currentStatus == null || currentStatus.trim().isEmpty()) {
+  if (currentStatus == null
+          || currentStatus.trim().isEmpty()) {
+
    currentStatus = "SOUMIS";
   }
 
   updateStatusUI();
 
+
+  // -----------------------------------------
   // LOCALISATION
+  // -----------------------------------------
 
   reportLocation = document.getGeoPoint("location");
 
@@ -264,15 +361,20 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
    );
 
    cardLocation.setEnabled(true);
+   cardLocation.setAlpha(1f);
 
   } else {
 
    tvLocation.setText("Localisation non disponible");
+
    cardLocation.setEnabled(false);
    cardLocation.setAlpha(0.6f);
   }
 
+
+  // -----------------------------------------
   // PHOTO
+  // -----------------------------------------
 
   String photoUrl = document.getString("photoUrl");
 
@@ -292,71 +394,430 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
    ivReportPhoto.setVisibility(View.GONE);
   }
 
-  // NOTE EXISTANTE
 
-  String moderatorNote = document.getString("moderatorNote");
+  // -----------------------------------------
+  // NOTE MODERATEUR
+  // -----------------------------------------
+
+  String moderatorNote =
+          document.getString("moderatorNote");
 
   if (moderatorNote != null) {
+
    etModeratorNote.setText(moderatorNote);
   }
 
-  // =================================================
-  // RESIDENT INTEGRATION : AI MODERATION RESULT
-  // Keep commented until the Resident/backend module
-  // is integrated.
-  // =================================================
 
-        /*
-        String aiStatus = document.getString("moderationStatus");
-        String aiSummary = document.getString("aiSummary");
+  // -----------------------------------------
+  // ANALYSE IA
+  // -----------------------------------------
 
-        TextView tvAiModerationStatus =
-                findViewById(R.id.tvAiModerationStatus);
-
-        TextView tvAiModerationDetails =
-                findViewById(R.id.tvAiModerationDetails);
-
-        tvAiModerationStatus.setText(aiStatus);
-        tvAiModerationDetails.setText(aiSummary);
-        */
-
-  // =================================================
-  // RESIDENT INTEGRATION : REJECTION
-  // Keep commented until the Resident module is ready.
-  // =================================================
-
-        /*
-        MaterialButton btnRejectReport =
-                findViewById(R.id.btnRejectReport);
-
-        btnRejectReport.setOnClickListener(v -> {
-            // Rejection workflow
-            // Confirm rejection
-            // Apply penalty only after confirmed rejection
-            // Notify resident
-        });
-        */
-
-  // =================================================
-  // RESIDENT INTEGRATION : CORRECTION REQUEST
-  // Keep commented until the Resident module is ready.
-  // =================================================
-
-        /*
-        MaterialButton btnRequestCorrection =
-                findViewById(R.id.btnRequestCorrection);
-
-        btnRequestCorrection.setOnClickListener(v -> {
-            // Ask for correction
-            // Save correction note
-            // Notify resident
-        });
-        */
+  displayAIReview(document);
  }
+
+
+ // =====================================================
+ // AFFICHAGE ANALYSE IA
+ // =====================================================
+
+ private void displayAIReview(DocumentSnapshot document) {
+
+  Object aiReviewObject = document.get("aiReview");
+
+  // Aucun résultat IA
+  if (!(aiReviewObject instanceof Map)) {
+
+   cardAIAnalysis.setVisibility(View.GONE);
+   return;
+  }
+
+  Map<String, Object> aiReview =
+          (Map<String, Object>) aiReviewObject;
+
+  cardAIAnalysis.setVisibility(View.VISIBLE);
+
+
+  // -----------------------------------------
+  // STATUT GENERAL
+  // -----------------------------------------
+
+  String overallStatus =
+          getAIValue(
+                  aiReview,
+                  "overallStatus",
+                  "UNCERTAIN"
+          );
+
+  switch (overallStatus.toUpperCase()) {
+
+   case "CLEAN":
+
+    tvAiStatus.setText("✓ Analyse IA : Conforme");
+
+    tvAiStatus.setBackgroundColor(
+            Color.parseColor("#E1F5E8")
+    );
+
+    tvAiStatus.setTextColor(
+            Color.parseColor("#1B7F43")
+    );
+
+    break;
+
+
+   case "FLAGGED":
+
+    tvAiStatus.setText("⚠ Analyse IA : Signalé");
+
+    tvAiStatus.setBackgroundColor(
+            Color.parseColor("#FCE4E4")
+    );
+
+    tvAiStatus.setTextColor(
+            Color.parseColor("#B3261E")
+    );
+
+    break;
+
+
+   case "UNCERTAIN":
+
+    tvAiStatus.setText("? Analyse IA : Incertaine");
+
+    tvAiStatus.setBackgroundColor(
+            Color.parseColor("#FFF3D6")
+    );
+
+    tvAiStatus.setTextColor(
+            Color.parseColor("#8A5700")
+    );
+
+    break;
+
+
+   default:
+
+    tvAiStatus.setText("Analyse IA : Inconnue");
+
+    tvAiStatus.setBackgroundColor(Color.LTGRAY);
+
+    tvAiStatus.setTextColor(Color.DKGRAY);
+
+    break;
+  }
+
+
+  // -----------------------------------------
+  // VERIFICATION HUMAINE
+  // -----------------------------------------
+
+  Object humanReviewObject =
+          aiReview.get("humanReviewRequired");
+
+  boolean humanReviewRequired =
+          humanReviewObject instanceof Boolean
+                  && (Boolean) humanReviewObject;
+
+  if (humanReviewRequired) {
+
+   tvHumanReviewRequired.setVisibility(View.VISIBLE);
+
+   tvHumanReviewRequired.setText(
+           "⚠ Vérification humaine requise : "
+                   + "l'analyse IA n'est pas suffisamment certaine."
+   );
+
+  } else {
+
+   tvHumanReviewRequired.setVisibility(View.GONE);
+  }
+
+
+  // -----------------------------------------
+  // RECUPERATION DES ANALYSES
+  // -----------------------------------------
+
+  String textSafety =
+          getAIValue(
+                  aiReview,
+                  "textSafety",
+                  "UNCERTAIN"
+          );
+
+  String textClarity =
+          getAIValue(
+                  aiReview,
+                  "textClarity",
+                  "UNCERTAIN"
+          );
+
+  String imageSafety =
+          getAIValue(
+                  aiReview,
+                  "imageSafety",
+                  "UNCERTAIN"
+          );
+
+  String environmentalRelevance =
+          getAIValue(
+                  aiReview,
+                  "environmentalRelevance",
+                  "UNCERTAIN"
+          );
+
+  String environmentalIssue =
+          getAIValue(
+                  aiReview,
+                  "environmentalIssue",
+                  "NONE"
+          );
+
+  String imageTextConsistency =
+          getAIValue(
+                  aiReview,
+                  "imageTextConsistency",
+                  "UNCERTAIN"
+          );
+
+  String textIssues =
+          getAIValue(
+                  aiReview,
+                  "textIssues",
+                  ""
+          );
+
+
+  // -----------------------------------------
+  // AFFICHAGE DES VERIFICATIONS
+  // -----------------------------------------
+
+  String checksText =
+
+          "• Sécurité du texte : "
+                  + translateAIValue(textSafety)
+                  + "\n\n"
+
+                  + "• Clarté de la description : "
+                  + translateAIValue(textClarity)
+                  + "\n\n"
+
+                  + "• Sécurité de l'image : "
+                  + translateAIValue(imageSafety)
+                  + "\n\n"
+
+                  + "• Pertinence environnementale : "
+                  + translateAIValue(environmentalRelevance)
+                  + "\n\n"
+
+                  + "• Type de problème : "
+                  + translateEnvironmentalIssue(
+                  environmentalIssue
+          )
+                  + "\n\n"
+
+                  + "• Cohérence photo / description : "
+                  + translateAIValue(
+                  imageTextConsistency
+          );
+
+
+  if (!textIssues.trim().isEmpty()) {
+
+   checksText += "\n\n"
+           + "• Problèmes détectés : "
+           + textIssues;
+  }
+
+  tvAiChecks.setText(checksText);
+
+
+  // -----------------------------------------
+  // EXPLICATION IA
+  // -----------------------------------------
+
+  String explanation =
+          getAIValue(
+                  aiReview,
+                  "explanation",
+                  ""
+          );
+
+  if (explanation.trim().isEmpty()) {
+
+   explanation =
+           "Aucune explication fournie par l'IA.";
+  }
+
+  tvAiExplanation.setText(explanation);
+
+
+  // -----------------------------------------
+  // MESSAGE DE CORRECTION
+  // -----------------------------------------
+
+  String correctionMessage =
+          getAIValue(
+                  aiReview,
+                  "correctionMessage",
+                  ""
+          );
+
+  if (correctionMessage.trim().isEmpty()) {
+
+   tvAiCorrectionMessage.setVisibility(View.GONE);
+
+  } else {
+
+   tvAiCorrectionMessage.setVisibility(View.VISIBLE);
+
+   tvAiCorrectionMessage.setText(
+           "Message de correction :\n\n"
+                   + correctionMessage
+   );
+  }
+
+
+  // -----------------------------------------
+  // CONFIANCE IA
+  // -----------------------------------------
+
+  String confidence =
+          getAIValue(
+                  aiReview,
+                  "confidence",
+                  "UNKNOWN"
+          );
+
+  tvAiConfidence.setText(
+          "Niveau de confiance : "
+                  + translateAIValue(confidence)
+  );
+ }
+
+
+ // =====================================================
+ // RECUPERER VALEUR MAP
+ // =====================================================
+
+ private String getAIValue(
+         Map<String, Object> data,
+         String key,
+         String defaultValue
+ ) {
+
+  Object value = data.get(key);
+
+  if (value == null) {
+
+   return defaultValue;
+  }
+
+  return String.valueOf(value);
+ }
+
+
+ // =====================================================
+ // TRADUCTION DES VALEURS IA
+ // =====================================================
+
+ private String translateAIValue(String value) {
+
+  if (value == null) {
+
+   return "Non disponible";
+  }
+
+  switch (value.toUpperCase()) {
+
+   case "CLEAN":
+    return "Conforme";
+
+   case "FLAGGED":
+    return "Problème détecté";
+
+   case "UNCERTAIN":
+    return "Incertain";
+
+   case "CLEAR":
+    return "Claire";
+
+   case "VAGUE":
+    return "Vague";
+
+   case "INCOHERENT":
+    return "Incohérente";
+
+   case "RELEVANT":
+    return "Pertinent";
+
+   case "NOT_RELEVANT":
+    return "Non pertinent";
+
+   case "MATCH":
+    return "Correspondance confirmée";
+
+   case "MISMATCH":
+    return "Incohérence détectée";
+
+   case "LOW":
+    return "Faible";
+
+   case "MEDIUM":
+    return "Moyenne";
+
+   case "HIGH":
+    return "Élevée";
+
+   case "UNKNOWN":
+    return "Non disponible";
+
+   default:
+    return value;
+  }
+ }
+
+
+ // =====================================================
+ // TRADUCTION TYPE PROBLEME ENVIRONNEMENTAL
+ // =====================================================
+
+ private String translateEnvironmentalIssue(String value) {
+
+  if (value == null) {
+
+   return "Non déterminé";
+  }
+
+  switch (value.toUpperCase()) {
+
+   case "GARBAGE":
+    return "Déchets";
+
+   case "POLLUTION":
+    return "Pollution";
+
+   case "WASTEWATER":
+    return "Eaux usées";
+
+   case "ENVIRONMENTAL_DAMAGE":
+    return "Dégâts environnementaux";
+
+   case "OTHER":
+    return "Autre problème environnemental";
+
+   case "NONE":
+    return "Aucun problème identifié";
+
+   default:
+    return value;
+  }
+ }
+
 
  // =====================================================
  // STATUT VISUEL
  // =====================================================
+
  private void updateStatusUI() {
 
   String label;
@@ -366,54 +827,105 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
   switch (currentStatus) {
 
    case "SOUMIS":
+
     label = "Nouveau";
-    backgroundDrawable = R.drawable.bg_status_soumis;
-    textColorResource = R.color.status_submitted;
+
+    backgroundDrawable =
+            R.drawable.bg_status_soumis;
+
+    textColorResource =
+            R.color.status_submitted;
+
     break;
+
 
    case "EN_EXAMEN":
+
     label = "En examen";
-    backgroundDrawable = R.drawable.bg_status_en_examen;
-    textColorResource = R.color.status_review;
+
+    backgroundDrawable =
+            R.drawable.bg_status_en_examen;
+
+    textColorResource =
+            R.color.status_review;
+
     break;
+
 
    case "EN_COURS":
+
     label = "En cours";
-    backgroundDrawable = R.drawable.bg_status_en_cours;
-    textColorResource = R.color.status_progress;
+
+    backgroundDrawable =
+            R.drawable.bg_status_en_cours;
+
+    textColorResource =
+            R.color.status_progress;
+
     break;
+
 
    case "RESOLU":
+
     label = "Résolu";
-    backgroundDrawable = R.drawable.bg_status_resolu;
-    textColorResource = R.color.status_resolved;
+
+    backgroundDrawable =
+            R.drawable.bg_status_resolu;
+
+    textColorResource =
+            R.color.status_resolved;
+
     break;
 
+
+   case "REFUSE":
+
+    label = "Refusé";
+
+    backgroundDrawable =
+            R.drawable.bg_status_soumis;
+
+    textColorResource =
+            R.color.status_submitted;
+
+    break;
+
+
    default:
+
     label = "Statut inconnu";
-    backgroundDrawable = R.drawable.bg_status_soumis;
-    textColorResource = R.color.status_submitted;
+
+    backgroundDrawable =
+            R.drawable.bg_status_soumis;
+
+    textColorResource =
+            R.color.status_submitted;
+
     break;
   }
 
-  // Texte du badge
+
+  // Texte badge
   tvStatus.setText(label);
 
-  // Même couleur de texte que dans la liste
+
+  // Couleur texte
   tvStatus.setTextColor(
-          androidx.core.content.ContextCompat.getColor(
+          ContextCompat.getColor(
                   this,
                   textColorResource
           )
   );
 
-  // Réutilisation du drawable existant
-  tvStatus.setBackgroundResource(backgroundDrawable);
+
+  // Background badge
+  tvStatus.setBackgroundResource(
+          backgroundDrawable
+  );
+
 
   updateActions();
  }
-
-
 
 
  // =====================================================
@@ -426,6 +938,7 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
 
   btnPrimaryAction.setEnabled(true);
   btnPrimaryAction.setVisibility(View.VISIBLE);
+
 
   switch (currentStatus) {
 
@@ -440,6 +953,7 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
     );
 
     break;
+
 
    case "EN_EXAMEN":
 
@@ -459,6 +973,7 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
 
     break;
 
+
    case "EN_COURS":
 
     tvActionHint.setText(
@@ -477,6 +992,7 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
 
     break;
 
+
    case "RESOLU":
 
     tvActionHint.setText(
@@ -487,6 +1003,7 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
     btnSecondaryAction.setVisibility(View.GONE);
 
     break;
+
 
    case "REFUSE":
 
@@ -499,6 +1016,7 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
 
     break;
 
+
    default:
 
     tvActionHint.setText(
@@ -507,9 +1025,11 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
 
     btnPrimaryAction.setVisibility(View.GONE);
     btnSecondaryAction.setVisibility(View.GONE);
+
     break;
   }
  }
+
 
  // =====================================================
  // CONFIRMATION RESOLUTION
@@ -518,28 +1038,37 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
  private void confirmResolution() {
 
   new AlertDialog.Builder(this)
+
           .setTitle("Confirmer la résolution")
+
           .setMessage(
                   "Voulez-vous confirmer que ce signalement est résolu ?"
           )
+
           .setPositiveButton(
                   "Confirmer",
-                  (dialog, which) -> updateStatus("RESOLU")
+                  (dialog, which) ->
+                          updateStatus("RESOLU")
           )
+
           .setNegativeButton(
                   "Annuler",
                   null
           )
+
           .show();
  }
 
+
  // =====================================================
- // MODIFICATION DU STATUT
+ // MODIFICATION STATUT
  // =====================================================
 
  private void updateStatus(String newStatus) {
 
-  FirebaseAuth auth = FirebaseAuth.getInstance();
+  FirebaseAuth auth =
+          FirebaseAuth.getInstance();
+
 
   if (auth.getCurrentUser() == null) {
 
@@ -552,22 +1081,30 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
    return;
   }
 
+
   if (isSaving) return;
+
 
   isSaving = true;
 
   btnPrimaryAction.setEnabled(false);
   btnSecondaryAction.setEnabled(false);
 
+
   String moderatorId =
           auth.getCurrentUser().getUid();
+
 
   String moderatorName =
           auth.getCurrentUser().getDisplayName();
 
-  if (moderatorName == null || moderatorName.trim().isEmpty()) {
+
+  if (moderatorName == null
+          || moderatorName.trim().isEmpty()) {
+
    moderatorName = "Modérateur";
   }
+
 
   String note = "";
 
@@ -578,6 +1115,7 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
            .toString()
            .trim();
   }
+
 
   moderationService.updateStatus(
           reportId,
@@ -591,6 +1129,7 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
 
            btnPrimaryAction.setEnabled(true);
            btnSecondaryAction.setEnabled(true);
+
 
            if (error == null) {
 
@@ -615,6 +1154,7 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
   );
  }
 
+
  // =====================================================
  // OUVRIR CARTE
  // =====================================================
@@ -632,25 +1172,30 @@ public class ModeratorReportDetailActivity extends AppCompatActivity {
    return;
   }
 
+
   Intent intent = new Intent(
           this,
           ReportLocationMapActivity.class
   );
+
 
   intent.putExtra(
           "latitude",
           reportLocation.getLatitude()
   );
 
+
   intent.putExtra(
           "longitude",
           reportLocation.getLongitude()
   );
 
+
   intent.putExtra(
           "reportCategory",
           tvCategory.getText().toString()
   );
+
 
   startActivity(intent);
  }

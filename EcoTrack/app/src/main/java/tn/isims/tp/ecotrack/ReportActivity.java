@@ -1,9 +1,7 @@
 package tn.isims.tp.ecotrack;
 
 import android.Manifest;
-import android.content.Context;
-import android.content.Intent;
-import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -15,19 +13,21 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
-import com.google.android.material.card.MaterialCardView;
-import com.airbnb.lottie.LottieAnimationView;
+
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 
+import com.airbnb.lottie.LottieAnimationView;
 import com.bumptech.glide.Glide;
-import tn.isims.tp.ecotrack.utils.ImageUtils;
-import tn.isims.tp.ecotrack.utils.LocationHelper;
+import com.bumptech.glide.request.FutureTarget;
+import com.cloudinary.android.MediaManager;
+import com.cloudinary.android.callback.ErrorInfo;
+import com.cloudinary.android.callback.UploadCallback;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
@@ -39,11 +39,16 @@ import com.google.firebase.firestore.GeoPoint;
 import java.io.File;
 import java.util.HashMap;
 import java.util.Map;
-import com.cloudinary.android.MediaManager;
-import com.cloudinary.android.callback.ErrorInfo;
-import com.cloudinary.android.callback.UploadCallback;
+
+import tn.isims.tp.ecotrack.models.AIAnalysisResult;
+import tn.isims.tp.ecotrack.services.AIContentModerationService;
+import tn.isims.tp.ecotrack.utils.AIAnalysisParser;
+import tn.isims.tp.ecotrack.utils.ImageUtils;
+import tn.isims.tp.ecotrack.utils.LocationHelper;
 
 public class ReportActivity extends AppCompatActivity {
+
+    private static final String TAG = "ReportActivity";
 
     private String[] getCategories() {
         return new String[]{
@@ -74,12 +79,14 @@ public class ReportActivity extends AppCompatActivity {
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
 
-    // Launchers
     private ActivityResultLauncher<String> cameraPermissionLauncher;
     private ActivityResultLauncher<Uri> takePictureLauncher;
     private ActivityResultLauncher<String> galleryLauncher;
     private ActivityResultLauncher<String> locationPermissionLauncher;
     private ActivityResultLauncher<String> galleryPermissionLauncher;
+
+    private AIContentModerationService aiService;
+    private AIAnalysisResult lastAIResult;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -88,24 +95,22 @@ public class ReportActivity extends AppCompatActivity {
 
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
+        aiService = new AIContentModerationService(this);
 
         bindViews();
         setupCategoryDropdown();
         setupLaunchers();
         setupListeners();
         setupVisualEffects();
-
         fetchLocation();
     }
 
     private void bindViews() {
         findViewById(R.id.btnBack).setOnClickListener(v -> {
             finish();
-            overridePendingTransition(
-                    R.anim.activity_enter,
-                    R.anim.activity_exit
-            );
+            overridePendingTransition(R.anim.activity_enter, R.anim.activity_exit);
         });
+
         ivPreview = findViewById(R.id.ivPreview);
         btnRemovePhoto = findViewById(R.id.btnRemovePhoto);
         photoPlaceholder = findViewById(R.id.photoPlaceholder);
@@ -123,68 +128,35 @@ public class ReportActivity extends AppCompatActivity {
     }
 
     private void setupCategoryDropdown() {
-        String[] categories = getCategories();
-
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                this,
-                R.layout.item_category,
-                categories
-        );
-
+                this, R.layout.item_category, getCategories());
         autoCategory.setAdapter(adapter);
-
         autoCategory.setDropDownBackgroundDrawable(
-                new android.graphics.drawable.ColorDrawable(
-                        android.graphics.Color.WHITE
-                )
-        );
+                new android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE));
     }
 
     private void setupVisualEffects() {
         if (lottieReport != null) {
             try {
                 lottieReport.setAnimation("eco_leaf.json");
-                lottieReport.setRepeatCount(
-                        com.airbnb.lottie.LottieDrawable.INFINITE
-                );
+                lottieReport.setRepeatCount(com.airbnb.lottie.LottieDrawable.INFINITE);
                 lottieReport.playAnimation();
             } catch (Exception e) {
                 lottieReport.setVisibility(View.GONE);
-                Log.e("Lottie", "Failed to load animation", e);
+                Log.e(TAG, "Lottie animation could not be loaded", e);
             }
         }
     }
 
-    private void animateButton(View view) {
-        view.setOnTouchListener((v, event) -> {
-            switch (event.getAction()) {
-                case android.view.MotionEvent.ACTION_DOWN:
-                    v.animate().scaleX(0.97f).scaleY(0.97f)
-                            .setDuration(90).start();
-                    break;
-
-                case android.view.MotionEvent.ACTION_UP:
-                case android.view.MotionEvent.ACTION_CANCEL:
-                    v.animate().scaleX(1f).scaleY(1f)
-                            .setDuration(120).start();
-                    break;
-            }
-
-            return false;
-        });
-    }
-
     private void setupLaunchers() {
         cameraPermissionLauncher = registerForActivityResult(
-                new ActivityResultContracts.RequestPermission(),
-                granted -> {
+                new ActivityResultContracts.RequestPermission(), granted -> {
                     if (granted) launchCamera();
                     else Toast.makeText(this, "Permission caméra refusée", Toast.LENGTH_SHORT).show();
                 });
 
         takePictureLauncher = registerForActivityResult(
-                new ActivityResultContracts.TakePicture(),
-                success -> {
+                new ActivityResultContracts.TakePicture(), success -> {
                     if (success && pendingCameraUri != null) {
                         selectedImageUri = pendingCameraUri;
                         showPreview();
@@ -192,15 +164,13 @@ public class ReportActivity extends AppCompatActivity {
                 });
 
         galleryPermissionLauncher = registerForActivityResult(
-                new ActivityResultContracts.RequestPermission(),
-                granted -> {
+                new ActivityResultContracts.RequestPermission(), granted -> {
                     if (granted) galleryLauncher.launch("image/*");
                     else Toast.makeText(this, "Permission galerie refusée", Toast.LENGTH_SHORT).show();
                 });
 
         galleryLauncher = registerForActivityResult(
-                new ActivityResultContracts.GetContent(),
-                uri -> {
+                new ActivityResultContracts.GetContent(), uri -> {
                     if (uri != null) {
                         selectedImageUri = uri;
                         showPreview();
@@ -208,8 +178,7 @@ public class ReportActivity extends AppCompatActivity {
                 });
 
         locationPermissionLauncher = registerForActivityResult(
-                new ActivityResultContracts.RequestPermission(),
-                granted -> {
+                new ActivityResultContracts.RequestPermission(), granted -> {
                     if (granted) fetchLocation();
                     else tvLocation.setText("Permission refusée");
                 });
@@ -218,51 +187,20 @@ public class ReportActivity extends AppCompatActivity {
     private void setupListeners() {
         btnTakePhoto.setOnClickListener(v -> {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
-                    == PackageManager.PERMISSION_GRANTED) {
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 launchCamera();
             } else {
                 cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
             }
         });
 
-        btnPickGallery.setOnClickListener(v -> {
-            String perm = android.os.Build.VERSION.SDK_INT >= 33
-                    ? Manifest.permission.READ_MEDIA_IMAGES
-                    : Manifest.permission.READ_EXTERNAL_STORAGE;
-            if (ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED) {
-                galleryLauncher.launch("image/*");
-            } else {
-                galleryPermissionLauncher.launch(perm);
-            }
-        });
+        btnPickGallery.setOnClickListener(v -> galleryLauncher.launch("image/*"));
 
-        btnRemovePhoto.setOnClickListener(v -> {
-            selectedImageUri = null;
-
-            Glide.with(this).clear(ivPreview);
-
-            ivPreview.animate()
-                    .alpha(0f)
-                    .setDuration(150)
-                    .withEndAction(() -> {
-                        ivPreview.setVisibility(View.GONE);
-                        ivPreview.setAlpha(1f);
-
-                        photoPlaceholder.setAlpha(0f);
-                        photoPlaceholder.setVisibility(View.VISIBLE);
-                        photoPlaceholder.animate()
-                                .alpha(1f)
-                                .setDuration(200)
-                                .start();
-
-                        btnRemovePhoto.setVisibility(View.GONE);
-                    })
-                    .start();
-        });
+        btnRemovePhoto.setOnClickListener(v -> removePhoto());
 
         btnLocate.setOnClickListener(v -> {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-                    == PackageManager.PERMISSION_GRANTED) {
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 fetchLocation();
             } else {
                 locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION);
@@ -274,37 +212,20 @@ public class ReportActivity extends AppCompatActivity {
 
     private void launchCamera() {
         try {
-            capturedFile = File.createTempFile(
-                    "report_",
-                    ".jpg",
-                    getCacheDir()
-            );
-
+            capturedFile = File.createTempFile("report_", ".jpg", getCacheDir());
             pendingCameraUri = FileProvider.getUriForFile(
-                    this,
-                    getPackageName() + ".fileprovider",
-                    capturedFile
-            );
-
+                    this, getPackageName() + ".fileprovider", capturedFile);
             takePictureLauncher.launch(pendingCameraUri);
-
         } catch (Exception e) {
-            Toast.makeText(
-                    this,
-                    "Erreur caméra : " + e.getMessage(),
-                    Toast.LENGTH_LONG
-            ).show();
+            Toast.makeText(this, "Erreur caméra : " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Log.e(TAG, "Camera launch failed", e);
         }
     }
 
     private void showPreview() {
         if (selectedImageUri == null) return;
 
-        Glide.with(this)
-                .load(selectedImageUri)
-                .centerCrop()
-                .into(ivPreview);
-
+        Glide.with(this).load(selectedImageUri).centerCrop().into(ivPreview);
         photoPlaceholder.setVisibility(View.GONE);
         ivPreview.setVisibility(View.VISIBLE);
         btnRemovePhoto.setVisibility(View.VISIBLE);
@@ -312,21 +233,16 @@ public class ReportActivity extends AppCompatActivity {
         ivPreview.setAlpha(0f);
         ivPreview.setScaleX(0.96f);
         ivPreview.setScaleY(0.96f);
+        ivPreview.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(300).start();
+        btnRemovePhoto.animate().scaleX(1f).scaleY(1f).setDuration(220).start();
+    }
 
-        ivPreview.animate()
-                .alpha(1f)
-                .scaleX(1f)
-                .scaleY(1f)
-                .setDuration(300)
-                .start();
-
-        btnRemovePhoto.setScaleX(0f);
-        btnRemovePhoto.setScaleY(0f);
-        btnRemovePhoto.animate()
-                .scaleX(1f)
-                .scaleY(1f)
-                .setDuration(220)
-                .start();
+    private void removePhoto() {
+        selectedImageUri = null;
+        Glide.with(this).clear(ivPreview);
+        ivPreview.setVisibility(View.GONE);
+        btnRemovePhoto.setVisibility(View.GONE);
+        photoPlaceholder.setVisibility(View.VISIBLE);
     }
 
     private void fetchLocation() {
@@ -336,6 +252,7 @@ public class ReportActivity extends AppCompatActivity {
             locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION);
             return;
         }
+
         tvLocation.setText("Récupération de la position...");
         helper.getCurrentLocation(new LocationHelper.Callback() {
             @Override
@@ -345,16 +262,20 @@ public class ReportActivity extends AppCompatActivity {
                 locationReady = true;
                 tvLocation.setText(String.format("Lat: %.5f, Lng: %.5f", lat, lng));
             }
+
             @Override
             public void onError(String message) {
+                locationReady = false;
                 tvLocation.setText("Erreur : " + message);
             }
         });
     }
 
+    // Validation puis analyse IA multimodale (description + photo)
     private void submitReport() {
         String category = autoCategory.getText().toString().trim();
-        String description = etDescription.getText() != null ? etDescription.getText().toString().trim() : "";
+        String description = etDescription.getText() != null
+                ? etDescription.getText().toString().trim() : "";
 
         if (TextUtils.isEmpty(category)) {
             Toast.makeText(this, "Choisissez une catégorie", Toast.LENGTH_SHORT).show();
@@ -368,73 +289,233 @@ public class ReportActivity extends AppCompatActivity {
             Toast.makeText(this, "Position GPS requise", Toast.LENGTH_SHORT).show();
             return;
         }
+        if (selectedImageUri == null) {
+            Toast.makeText(this, "Une photo est nécessaire pour l'analyse IA", Toast.LENGTH_LONG).show();
+            return;
+        }
 
-        FirebaseUser current = mAuth.getCurrentUser();
-        if (current == null) {
+        FirebaseUser currentUser = mAuth.getCurrentUser();
+        if (currentUser == null) {
             Toast.makeText(this, "Session expirée", Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
 
-        setLoading(true);
-
-        // Si photo → upload d'abord, sinon enregistrer directement
-        if (selectedImageUri != null) {
-            uploadPhotoAndSave(current.getUid(), category, description);
-        } else {
-            saveReport(current.getUid(), category, description, null);
-        }
+        analyzeBeforeSubmit(currentUser.getUid(), category, description);
     }
 
-    private void uploadPhotoAndSave(String uid, String category, String description) {
-        new Thread(() -> {
-            try {
-                File compressed = ImageUtils.compressImage(this, selectedImageUri, "report.jpg");
+    private void analyzeBeforeSubmit(String uid, String category, String description) {
+        setLoading(true, "Analyse IA en cours...");
+        final Uri imageUriToAnalyze = selectedImageUri;
 
-                String requestId = MediaManager.get().upload(Uri.fromFile(compressed))
-                        .unsigned("ecotrack_reports") // ← votre preset unsigned
+        new Thread(() -> {
+            FutureTarget<Bitmap> target = null;
+            try {
+                target = Glide.with(getApplicationContext())
+                        .asBitmap()
+                        .load(imageUriToAnalyze)
+                        .submit(1024, 1024);
+
+                Bitmap bitmap = target.get();
+                if (bitmap == null) throw new IllegalStateException("Image vide");
+
+                String appLanguage = getResources()
+                        .getConfiguration()
+                        .getLocales()
+                        .get(0)
+                        .getLanguage();
+                // L'analyseService doit préparer les données de l'image avant son appel réseau.
+                aiService.analyzeReport(bitmap, description, appLanguage,
+                        new AIContentModerationService.AnalysisCallback() {
+                            @Override
+                            public void onSuccess(String jsonResult) {
+                                try {
+                                    AIAnalysisResult result = AIAnalysisParser.parse(jsonResult);
+                                    lastAIResult = result;
+                                    handleAIResult(uid, category, description, result);
+                                } catch (Exception parseError) {
+                                    runOnUiThread(() -> {
+                                        setLoading(false, null);
+                                        showAIError("Le résultat IA est invalide. Réessayez.");
+                                    });
+                                    Log.e(TAG, "AI response parsing failed", parseError);
+                                }
+                            }
+
+                            @Override
+                            public void onError(String errorMessage) {
+                                runOnUiThread(() -> {
+                                    setLoading(false, null);
+                                    showAIError("L'analyse IA n'a pas pu être effectuée.\n\n"
+                                            + errorMessage);
+                                });
+                            }
+                        });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    setLoading(false, null);
+                    Toast.makeText(ReportActivity.this,
+                            "Impossible de préparer l'image pour l'analyse.", Toast.LENGTH_LONG).show();
+                });
+                Log.e(TAG, "Image preparation failed", e);
+            } finally {
+                if (target != null) Glide.with(getApplicationContext()).clear(target);
+            }
+        }).start();
+    }
+
+
+    private void showAIError(String message) {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Analyse indisponible")
+                .setMessage(message)
+                .setPositiveButton("Réessayer", (dialog, which) -> {
+                    FirebaseUser user = mAuth.getCurrentUser();
+                    if (user != null && selectedImageUri != null) {
+                        String category = autoCategory.getText().toString().trim();
+                        String description = etDescription.getText() != null
+                                ? etDescription.getText().toString().trim() : "";
+                        analyzeBeforeSubmit(user.getUid(), category, description);
+                    }
+                })
+                .setNegativeButton("Annuler", null)
+                .show();
+    }
+
+
+    private void handleAIResult(String uid, String category, String description,
+                                AIAnalysisResult result) {
+        runOnUiThread(() -> {
+            setLoading(false, null);
+            String status = result.getOverallStatus();
+
+            if ("CLEAN".equalsIgnoreCase(status)) {
+                Toast.makeText(this, "Analyse IA réussie. Envoi du signalement...",
+                        Toast.LENGTH_SHORT).show();
+                setLoading(true, "Envoi du signalement...");
+                uploadPhotoAndSave(uid, category, description, result);
+                return;
+            }
+
+            if ("FLAGGED".equalsIgnoreCase(status)) {
+                String correction = result.getCorrectionMessage();
+                if (TextUtils.isEmpty(correction)) {
+                    correction = "Veuillez vérifier et corriger votre description ou votre photo.";
+                }
+                new androidx.appcompat.app.AlertDialog.Builder(this)
+                        .setTitle("Correction nécessaire")
+                        .setMessage(correction + "\n\nVotre signalement n'a pas été soumis.")
+                        .setPositiveButton("Modifier", (dialog, which) -> {
+                            // L'utilisateur reste dans le formulaire.
+                        })
+                        .setCancelable(false)
+                        .show();
+                return;
+            }
+
+            if ("UNCERTAIN".equalsIgnoreCase(status)) {
+                String explanation = result.getExplanation();
+                if (TextUtils.isEmpty(explanation)) {
+                    explanation = "L'IA n'a pas pu confirmer tous les éléments du signalement.";
+                }
+                new androidx.appcompat.app.AlertDialog.Builder(this)
+                        .setTitle("Vérification nécessaire")
+                        .setMessage(explanation + "\n\nVous pouvez soumettre ce signalement. "
+                                + "Il sera marqué pour une vérification humaine.")
+                        .setPositiveButton("Soumettre", (dialog, which) -> {
+                            setLoading(true, "Envoi du signalement...");
+                            uploadPhotoAndSave(uid, category, description, result);
+                        })
+                        .setNegativeButton("Modifier", null)
+                        .setCancelable(false)
+                        .show();
+                return;
+            }
+
+            Toast.makeText(this, "Résultat IA non reconnu. Envoi annulé.",
+                    Toast.LENGTH_LONG).show();
+        });
+    }
+
+    private void uploadPhotoAndSave(String uid, String category, String description,
+                                    AIAnalysisResult aiResult) {
+        final Uri imageToUpload = selectedImageUri;
+        if (imageToUpload == null) {
+            setLoading(false, null);
+            Toast.makeText(this, "Photo manquante", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        new Thread(() -> {
+            File compressed = null;
+            try {
+                compressed = ImageUtils.compressImage(this, imageToUpload, "report.jpg");
+                if (compressed == null || !compressed.exists()) {
+                    throw new IllegalStateException("Compression image échouée");
+                }
+                File finalCompressed = compressed;
+                MediaManager.get().upload(Uri.fromFile(finalCompressed))
+                        .unsigned("ecotrack_reports")
                         .option("folder", "ecotrack/reports/" + uid)
                         .callback(new UploadCallback() {
                             @Override
-                            public void onStart(String requestId) {}
+                            public void onStart(String requestId) {
+                                runOnUiThread(() -> setLoading(true, "Upload de la photo..."));
+                            }
 
                             @Override
-                            public void onProgress(String requestId, long bytes, long totalBytes) {}
+                            public void onProgress(String requestId, long bytes, long totalBytes) {
+                                // ProgressBar indeterminate: aucune mise à jour nécessaire.
+                            }
 
                             @Override
                             public void onSuccess(String requestId, Map resultData) {
-                                // Cloudinary renvoie l'URL sécurisée
                                 String secureUrl = (String) resultData.get("secure_url");
-                                saveReport(uid, category, description, secureUrl);
-                                //noinspection ResultOfMethodCallIgnored
-                                compressed.delete();
+                                if (TextUtils.isEmpty(secureUrl)) {
+                                    runOnUiThread(() -> {
+                                        setLoading(false, null);
+                                        Toast.makeText(ReportActivity.this,
+                                                "Cloudinary n'a pas retourné l'URL de la photo.",
+                                                Toast.LENGTH_LONG).show();
+                                    });
+                                    finalCompressed.delete();
+                                    return;
+                                }
+                                saveReport(uid, category, description, secureUrl, aiResult);
+                                finalCompressed.delete();
                             }
 
                             @Override
                             public void onError(String requestId, ErrorInfo error) {
                                 runOnUiThread(() -> {
-                                    setLoading(false);
+                                    setLoading(false, null);
                                     Toast.makeText(ReportActivity.this,
                                             "Upload échoué : " + error.getDescription(),
                                             Toast.LENGTH_LONG).show();
                                 });
+                                finalCompressed.delete();
                             }
 
                             @Override
-                            public void onReschedule(String requestId, ErrorInfo error) {}
+                            public void onReschedule(String requestId, ErrorInfo error) {
+                                Log.w(TAG, "Cloudinary upload rescheduled: " + error.getDescription());
+                            }
                         })
                         .dispatch();
-
             } catch (Exception e) {
+                if (compressed != null) compressed.delete();
                 runOnUiThread(() -> {
-                    setLoading(false);
-                    Toast.makeText(this, "Erreur image : " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    setLoading(false, null);
+                    Toast.makeText(ReportActivity.this,
+                            "Erreur image : " + e.getMessage(), Toast.LENGTH_LONG).show();
                 });
+                Log.e(TAG, "Photo upload preparation failed", e);
             }
         }).start();
     }
 
-    private void saveReport(String uid, String category, String description, String photoUrl) {
+    private void saveReport(String uid, String category, String description,
+                            String photoUrl, AIAnalysisResult aiResult) {
         Map<String, Object> data = new HashMap<>();
         data.put("userId", uid);
         data.put("category", category);
@@ -446,38 +527,60 @@ public class ReportActivity extends AppCompatActivity {
         data.put("createdAt", FieldValue.serverTimestamp());
         data.put("updatedAt", FieldValue.serverTimestamp());
 
+        if (aiResult != null) {
+            data.put("aiReview", createAIReviewMap(aiResult));
+        }
+
         db.collection("reports").add(data)
                 .addOnSuccessListener(docRef -> {
-                    setLoading(false);
+                    setLoading(false, null);
                     Toast.makeText(this, "Signalement envoyé", Toast.LENGTH_LONG).show();
-                    startActivity(new Intent(this, MyReportsActivity.class));
+                    startActivity(new android.content.Intent(this, MyReportsActivity.class));
                     finish();
                 })
                 .addOnFailureListener(e -> {
-                    setLoading(false);
+                    setLoading(false, null);
                     Toast.makeText(this, "Erreur : " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    Log.e(TAG, "Firestore save failed", e);
                 });
     }
 
-    private void setLoading(boolean loading) {
-        progressSubmit.setVisibility(
-                loading ? View.VISIBLE : View.GONE
-        );
+    private Map<String, Object> createAIReviewMap(AIAnalysisResult result) {
+        Map<String, Object> aiReview = new HashMap<>();
+        aiReview.put("overallStatus", result.getOverallStatus());
+        aiReview.put("textSafety", result.getTextSafety());
+        aiReview.put("textClarity", result.getTextClarity());
+        aiReview.put("textIssues", result.getTextIssues());
+        aiReview.put("imageSafety", result.getImageSafety());
+        aiReview.put("environmentalRelevance", result.getEnvironmentalRelevance());
+        aiReview.put("environmentalIssue", result.getEnvironmentalIssue());
+        aiReview.put("imageTextConsistency", result.getImageTextConsistency());
+        aiReview.put("recommendation", result.getRecommendation());
+        aiReview.put("explanation", result.getExplanation());
+        aiReview.put("correctionMessage", result.getCorrectionMessage());
+        aiReview.put("confidence", result.getConfidence());
+        aiReview.put("humanReviewRequired", "UNCERTAIN".equalsIgnoreCase(result.getOverallStatus()));
+        aiReview.put("analyzedAt", FieldValue.serverTimestamp());
+        return aiReview;
+    }
 
+    private void setLoading(boolean loading, String customText) {
+        if (progressSubmit != null) {
+            progressSubmit.setVisibility(loading ? View.VISIBLE : View.GONE);
+        }
         btnSubmit.setEnabled(!loading);
         btnTakePhoto.setEnabled(!loading);
         btnPickGallery.setEnabled(!loading);
         btnLocate.setEnabled(!loading);
+        btnRemovePhoto.setEnabled(!loading);
 
-        btnSubmit.setText(
-                loading
-                        ? "Envoi en cours..."
-                        : getString(R.string.soumettre_le_signalement)
-        );
+        btnSubmit.setText(loading
+                ? (customText != null ? customText : "En cours...")
+                : getString(R.string.soumettre_le_signalement));
+        btnSubmit.animate().alpha(loading ? 0.75f : 1f).setDuration(180).start();
+    }
 
-        btnSubmit.animate()
-                .alpha(loading ? 0.75f : 1f)
-                .setDuration(180)
-                .start();
+    private void setLoading(boolean loading) {
+        setLoading(loading, null);
     }
 }
