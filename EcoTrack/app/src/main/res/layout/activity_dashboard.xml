@@ -138,7 +138,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="@string/good_evening"
-                                        android:textColor="#D9FBE7"
+                                        android:textColor="@color/green_light"
                                         android:textSize="14sp"/>
 
                                     <TextView
@@ -158,7 +158,7 @@
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="7dp"
                                         android:text="@string/together_for_a_greener_planet"
-                                        android:textColor="#D9FBE7"
+                                        android:textColor="@color/green_light"
                                         android:textSize="13sp"/>
                                 </LinearLayout>
 
@@ -183,7 +183,7 @@
                             app:cardBackgroundColor="@color/card_white"
                             app:cardCornerRadius="22dp"
                             app:cardElevation="5dp"
-                            app:strokeColor="#E7F2EA"
+                            app:strokeColor="@color/mod_border"
                             app:strokeWidth="1dp">
 
                             <LinearLayout
@@ -249,7 +249,7 @@
                                     <View
                                         android:layout_width="1dp"
                                         android:layout_height="65dp"
-                                        android:background="#E5EDE7"/>
+                                        android:background="@color/mod_border"/>
 
                                     <!-- ACTIONS -->
                                     <LinearLayout
@@ -314,7 +314,7 @@
                                 android:layout_weight="1"
                                 android:clickable="true"
                                 android:focusable="true"
-                                app:cardBackgroundColor="#E7F5EC"
+                                app:cardBackgroundColor="@color/green_light"
                                 app:cardCornerRadius="17dp"
                                 app:cardElevation="0dp"
                                 app:rippleColor="#B9E5C9">
@@ -428,7 +428,7 @@
                             app:cardBackgroundColor="@color/card_white"
                             app:cardCornerRadius="20dp"
                             app:cardElevation="2dp"
-                            app:strokeColor="#E7F2EA"
+                            app:strokeColor="@color/mod_border"
                             app:strokeWidth="1dp">
 
                             <LinearLayout
@@ -496,17 +496,30 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="@string/recent_reports"
+                                android:text="@string/my_recent_reports"
                                 android:textColor="@color/text_primary"
                                 android:textSize="18sp"
                                 android:textStyle="bold"/>
 
-                            <TextView
+                            <!-- « Voir plus » : ouvre la liste complète avec filtres -->
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnSeeAllReports"
+                                style="@style/Widget.MaterialComponents.Button.TextButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/latest_activity"
+                                android:minHeight="36dp"
+                                android:paddingStart="8dp"
+                                android:paddingEnd="4dp"
+                                android:text="@string/see_more"
+                                android:textAllCaps="false"
                                 android:textColor="@color/green_primary"
-                                android:textSize="12sp"/>
+                                android:textSize="13sp"
+                                android:textStyle="bold"
+                                android:visibility="gone"
+                                app:icon="@drawable/ic_arrow_forward"
+                                app:iconGravity="end"
+                                app:iconSize="16dp"
+                                app:iconTint="@color/green_primary"/>
                         </LinearLayout>
 
                         <TextView

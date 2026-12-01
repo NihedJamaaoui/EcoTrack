@@ -31,7 +31,7 @@
                 android:padding="10dp"
                 android:background="@drawable/bg_report_back"
                 android:src="@drawable/ic_arrow_back"
-                android:contentDescription="Back"
+                android:contentDescription="@string/action_back"
                 android:clickable="true"
                 android:focusable="true"
                 app:tint="@color/white"/>
@@ -50,7 +50,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/d_couvrez_ce_point_de_recyclage"
-                android:textColor="#D9FBE7"
+                android:textColor="@color/green_light"
                 android:textSize="13sp" />
 
         </LinearLayout>

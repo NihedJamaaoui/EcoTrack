@@ -38,7 +38,7 @@
                     android:background="@drawable/bg_report_back"
                     android:padding="10dp"
                     android:src="@drawable/ic_arrow_back"
-                    android:contentDescription="Retour"
+                    android:contentDescription="@string/action_back"
                     app:tint="@color/white" />
 
                 <LinearLayout
@@ -51,7 +51,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Détail du signalement"
+                        android:text="@string/report_detail_title"
                         android:textColor="@color/white"
                         android:textSize="21sp"
                         android:textStyle="bold" />
@@ -59,7 +59,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Consultez le suivi de votre signalement"
+                        android:text="@string/report_detail_subtitle"
                         android:textColor="#E4F5E9"
                         android:textSize="12sp"
                         android:layout_marginTop="4dp" />
@@ -71,7 +71,7 @@
                 android:id="@+id/tvStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Signalement soumis"
+                android:text="@string/st_soumis"
                 android:textColor="@color/green_dark"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -238,6 +238,172 @@
 
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- RETOUR PRIVÉ DU MODÉRATEUR (affiché en premier pour être bien vu) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardModeratorNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="16dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/white"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="2dp"
+            app:strokeWidth="0dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:src="@drawable/ic_chat"
+                        app:tint="@color/green_primary" />
+
+                    <TextView
+                        android:id="@+id/tvModeratorNoteLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/feedback_private_title"
+                        android:textColor="@color/green_dark"
+                        android:textStyle="bold"
+                        android:textSize="15sp"
+                        android:layout_marginStart="10dp" />
+
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:drawablePadding="6dp"
+                    android:gravity="center_vertical"
+                    android:text="@string/feedback_private_hint"
+                    android:textColor="@color/gray_text"
+                    android:textSize="11sp"
+                    app:drawableStartCompat="@drawable/ic_lock"
+                    app:drawableTint="@color/gray_text" />
+
+                <!-- Historique des retours (le plus récent en bas) -->
+                <LinearLayout
+                    android:id="@+id/llFeedbackMessages"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="vertical" />
+
+                <!-- Ancien format : un seul retour dans le champ moderatorNote -->
+                <TextView
+                    android:id="@+id/tvModeratorNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="3dp"
+                    android:background="@drawable/bg_feedback_bubble"
+                    android:padding="14dp"
+                    android:layout_marginTop="10dp"
+                    android:visibility="gone" />
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ACTIONS DE L'AUTEUR : modifier / supprimer son signalement -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardOwnerActions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="16dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/white"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="2dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <!-- Affiché quand le modérateur a demandé une correction -->
+                <TextView
+                    android:id="@+id/tvCorrectionBanner"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:background="@drawable/bg_correction_banner"
+                    android:drawablePadding="10dp"
+                    android:gravity="center_vertical"
+                    android:padding="12dp"
+                    android:text="@string/owner_correction_banner"
+                    android:textColor="@color/status_review"
+                    android:textSize="13sp"
+                    android:visibility="gone"
+                    app:drawableStartCompat="@drawable/ic_edit_note"
+                    app:drawableTint="@color/status_review" />
+
+                <TextView
+                    android:id="@+id/tvOwnerActionsHint"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/owner_actions_hint"
+                    android:textColor="@color/gray_text"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnEditReport"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="6dp"
+                        android:text="@string/action_edit_v2"
+                        android:textAllCaps="false"
+                        android:textSize="15sp"
+                        app:backgroundTint="@color/green_primary"
+                        app:cornerRadius="14dp"
+                        app:icon="@drawable/ic_edit_note"
+                        app:iconGravity="textStart" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnDeleteReport"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="6dp"
+                        android:text="@string/action_delete"
+                        android:textAllCaps="false"
+                        android:textColor="@color/status_refused"
+                        android:textSize="15sp"
+                        app:cornerRadius="14dp"
+                        app:icon="@drawable/ic_delete"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/status_refused"
+                        app:strokeColor="@color/status_refused"
+                        app:strokeWidth="1dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- TIMELINE TITLE -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -250,7 +416,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/suivi_du_signalement"
+                android:text="@string/report_status_title"
                 android:textColor="@color/green_dark"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -258,7 +424,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/les_diff_rentes_tapes_de_traitement"
+                android:text="@string/report_status_steps"
                 android:textColor="@color/gray_text"
                 android:textSize="12sp"
                 android:layout_marginTop="4dp" />
@@ -397,64 +563,22 @@
 
                 </LinearLayout>
 
-            </LinearLayout>
-
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- MODERATOR NOTE -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardModeratorNote"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginTop="4dp"
-            android:visibility="gone"
-            app:cardBackgroundColor="@color/white"
-            app:cardCornerRadius="18dp"
-            app:cardElevation="2dp"
-            app:strokeWidth="0dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="18dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:src="@drawable/ic_info"
-                        app:tint="@color/green_primary" />
-
-                    <TextView
-                        android:id="@+id/tvModeratorNoteLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/note_du_mod_rateur"
-                        android:textColor="@color/green_dark"
-                        android:textStyle="bold"
-                        android:textSize="15sp"
-                        android:layout_marginStart="10dp" />
-
-                </LinearLayout>
-
+                <!-- Affiché si le signalement est refusé -->
                 <TextView
-                    android:id="@+id/tvModeratorNote"
+                    android:id="@+id/tvRefusedInfo"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/text_primary"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_status_refuse"
+                    android:drawablePadding="10dp"
+                    android:gravity="center_vertical"
+                    android:padding="12dp"
+                    android:text="@string/report_refused_info"
+                    android:textColor="@color/status_refused"
                     android:textSize="13sp"
-                    android:lineSpacingExtra="3dp"
-                    android:background="@drawable/bg_stat_card"
-                    android:padding="14dp"
-                    android:layout_marginTop="14dp" />
+                    android:visibility="gone"
+                    app:drawableStartCompat="@drawable/ic_block"
+                    app:drawableTint="@color/status_refused" />
 
             </LinearLayout>
 

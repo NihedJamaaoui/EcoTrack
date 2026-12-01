@@ -56,7 +56,7 @@ public class MyReportAdapter
         holder.tvCategory.setText(
                 report.category != null
                         ? report.category
-                        : "Signalement"
+                        : holder.itemView.getContext().getString(R.string.report_default_title)
         );
 
         // DESCRIPTION
@@ -92,7 +92,7 @@ public class MyReportAdapter
 
             SimpleDateFormat sdf = new SimpleDateFormat(
                     "dd MMM yyyy, HH:mm",
-                    Locale.FRENCH
+                    holder.itemView.getContext().getResources().getConfiguration().getLocales().get(0)
             );
 
             holder.tvDate.setText(
@@ -100,41 +100,22 @@ public class MyReportAdapter
             );
 
         } else {
-            holder.tvDate.setText("Date non disponible");
+            holder.tvDate.setText(R.string.date_unavailable);
         }
 
-        // STATUS
-        String status = report.status != null
-                ? report.status
-                : "SOUMIS";
+        // STATUS (libellés et couleurs partagés avec le modérateur)
+        android.content.Context ctx = holder.itemView.getContext();
+        holder.tvStatus.setText(
+                tn.isims.tp.ecotrack.utils.StatusUtils.label(ctx, report.status)
+                        .toUpperCase(Locale.getDefault()));
+        holder.tvStatus.setBackgroundResource(
+                tn.isims.tp.ecotrack.utils.StatusUtils.backgroundRes(report.status));
+        holder.tvStatus.setTextColor(androidx.core.content.ContextCompat.getColor(
+                ctx, tn.isims.tp.ecotrack.utils.StatusUtils.colorRes(report.status)));
 
-        holder.tvStatus.setText(report.getStatusLabel().toUpperCase(Locale.getDefault()));
-
-        switch (status) {
-
-            case "EN_EXAMEN":
-                holder.tvStatus.setBackgroundResource(
-                        R.drawable.bg_status_en_examen
-                );
-                break;
-
-            case "EN_COURS":
-                holder.tvStatus.setBackgroundResource(
-                        R.drawable.bg_status_en_cours
-                );
-                break;
-
-            case "RESOLU":
-                holder.tvStatus.setBackgroundResource(
-                        R.drawable.bg_status_resolu
-                );
-                break;
-
-            default:
-                holder.tvStatus.setBackgroundResource(
-                        R.drawable.bg_status_soumis
-                );
-                break;
+        // Retour privé du modérateur non lu → affiché à la place de la description
+        if (report.hasUnreadFeedback()) {
+            holder.tvDescription.setText(ctx.getString(R.string.feedback_new_badge));
         }
 
         // CLICK ANIMATION

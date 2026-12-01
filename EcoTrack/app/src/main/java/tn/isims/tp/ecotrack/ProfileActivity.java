@@ -47,11 +47,12 @@ public class ProfileActivity extends AppCompatActivity {
     private TextInputLayout tilName, tilEmail;
     private TextInputEditText etName, etEmail;
 
-    private MaterialButton btnSave, btnLogout, btnResetPassword;
+    private MaterialButton btnSave, btnLogout, btnResetPassword, btnChangePassword;
+    private TextView tvProfileRole;
     private ProgressBar progressSave;
     private FloatingActionButton fabChangePhoto;
 
-    private MaterialCardView cardProfile, cardStatistics;
+    private MaterialCardView cardProfile, cardStatistics, cardBadges;
     private MaterialCardView cardPersonalInfo, cardPassword;
     private boolean isEditing = false;
     private Uri pendingImageUri;
@@ -71,6 +72,13 @@ public class ProfileActivity extends AppCompatActivity {
         setupListeners();
         setupAnimations();
         loadProfile();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Si le mot de passe a été changé via l'e-mail de réinitialisation → reconnexion
+        tn.isims.tp.ecotrack.utils.SessionGuard.check(this);
     }
 
     private void bindViews() {
@@ -94,12 +102,15 @@ public class ProfileActivity extends AppCompatActivity {
         btnSave = findViewById(R.id.btnSave);
         btnLogout = findViewById(R.id.btnLogout);
         btnResetPassword = findViewById(R.id.btnResetPassword);
+        btnChangePassword = findViewById(R.id.btnChangePassword);
+        tvProfileRole = findViewById(R.id.tvProfileRole);
 
         progressSave = findViewById(R.id.progressSave);
         fabChangePhoto = findViewById(R.id.fabChangePhoto);
 
         cardProfile = findViewById(R.id.cardProfile);
         cardStatistics = findViewById(R.id.cardStatistics);
+        cardBadges = findViewById(R.id.cardBadges);
         cardPersonalInfo = findViewById(R.id.cardPersonalInfo);
         cardPassword = findViewById(R.id.cardPassword);
     }
@@ -137,6 +148,9 @@ public class ProfileActivity extends AppCompatActivity {
         });
 
         btnResetPassword.setOnClickListener(v -> sendResetPassword());
+
+        // Changement du mot de passe dans l'application → reconnexion obligatoire
+        btnChangePassword.setOnClickListener(v -> showChangePasswordDialog());
 
         btnLogout.setOnClickListener(v -> confirmLogout());
     }
@@ -227,7 +241,7 @@ public class ProfileActivity extends AppCompatActivity {
                         if (name == null || name.trim().isEmpty()) {
                             name = current.getEmail() != null
                                     ? current.getEmail().split("@")[0]
-                                    : "Utilisateur";
+                                    : getString(R.string.default_user_name);
                         }
                     }
 
@@ -238,11 +252,25 @@ public class ProfileActivity extends AppCompatActivity {
                         tvProfileEmail.setText(user.email);
                     }
 
+                    // Le modérateur n'a ni points ni badges : on adapte le profil
+                    if (user.isModerator()) {
+                        tvProfileRole.setText(R.string.profile_role_moderator);
+                        cardStatistics.setVisibility(View.GONE);
+                        cardBadges.setVisibility(View.GONE);
+                    } else {
+                        tvProfileRole.setText(R.string.profile_role_resident);
+                        cardStatistics.setVisibility(View.VISIBLE);
+                        cardBadges.setVisibility(View.VISIBLE);
+                        // Points gagnés ailleurs (signalement résolu) → badges mis à jour
+                        tn.isims.tp.ecotrack.utils.BadgeUtils.sync(current.getUid(), user.badges, user.points);
+                    }
+
                     animateCounter(tvStatPoints, (int) user.points);
 
-                    int badgeCount = user.badges != null
-                            ? user.badges.size()
-                            : 0;
+                    java.util.List<String> earned =
+                            tn.isims.tp.ecotrack.utils.BadgeUtils.merged(user.badges, user.points);
+                    int badgeCount = earned.size();
+                    renderBadges(earned, user.points);
 
                     animateCounter(tvStatBadges, badgeCount);
 
@@ -257,7 +285,7 @@ public class ProfileActivity extends AppCompatActivity {
                 .addOnFailureListener(e ->
                         Toast.makeText(
                                 this,
-                                "Impossible de charger le profil : " + e.getMessage(),
+                                getString(R.string.prof_load_error) + e.getMessage(),
                                 Toast.LENGTH_LONG
                         ).show()
                 );
@@ -273,7 +301,7 @@ public class ProfileActivity extends AppCompatActivity {
                 .addOnFailureListener(e ->
                         Toast.makeText(
                                 this,
-                                "Erreur de chargement des signalements",
+                                getString(R.string.reports_load_error),
                                 Toast.LENGTH_SHORT
                         ).show()
                 );
@@ -292,19 +320,19 @@ public class ProfileActivity extends AppCompatActivity {
         tilEmail.setError(null);
 
         if (TextUtils.isEmpty(newName)) {
-            tilName.setError("Veuillez saisir votre nom");
+            tilName.setError(getString(R.string.prof_enter_name));
             etName.requestFocus();
             return;
         }
 
         if (TextUtils.isEmpty(newEmail)) {
-            tilEmail.setError("Veuillez saisir votre adresse e-mail");
+            tilEmail.setError(getString(R.string.prof_enter_email));
             etEmail.requestFocus();
             return;
         }
 
         if (!android.util.Patterns.EMAIL_ADDRESS.matcher(newEmail).matches()) {
-            tilEmail.setError("Adresse e-mail invalide");
+            tilEmail.setError(getString(R.string.auth_email_invalid));
             etEmail.requestFocus();
             return;
         }
@@ -350,7 +378,7 @@ public class ProfileActivity extends AppCompatActivity {
 
                                     Toast.makeText(
                                             this,
-                                            "Profil mis à jour avec succès",
+                                            getString(R.string.prof_updated),
                                             Toast.LENGTH_SHORT
                                     ).show();
                                 }
@@ -360,7 +388,7 @@ public class ProfileActivity extends AppCompatActivity {
 
                                 Toast.makeText(
                                         this,
-                                        "Erreur Firestore : " + e.getMessage(),
+                                        getString(R.string.prof_firestore_error) + e.getMessage(),
                                         Toast.LENGTH_LONG
                                 ).show();
                             });
@@ -370,7 +398,7 @@ public class ProfileActivity extends AppCompatActivity {
 
                     Toast.makeText(
                             this,
-                            "Erreur de mise à jour : " + e.getMessage(),
+                            getString(R.string.prof_update_error) + e.getMessage(),
                             Toast.LENGTH_LONG
                     ).show();
                 });
@@ -384,9 +412,7 @@ public class ProfileActivity extends AppCompatActivity {
 
                     Toast.makeText(
                             this,
-                            "Un e-mail de vérification a été envoyé à "
-                                    + newEmail
-                                    + ". Confirmez le lien pour finaliser le changement.",
+                            getString(R.string.prof_email_verification_sent, newEmail),
                             Toast.LENGTH_LONG
                     ).show();
                 })
@@ -395,136 +421,190 @@ public class ProfileActivity extends AppCompatActivity {
 
                     Toast.makeText(
                             this,
-                            "Erreur e-mail : " + e.getMessage(),
+                            getString(R.string.prof_email_error) + e.getMessage(),
                             Toast.LENGTH_LONG
                     ).show();
                 });
     }
 
+    /**
+     * Envoi de la photo de profil vers Cloudinary.
+     * Corrections :
+     *  - « overwrite » et « public_id » ne sont pas autorisés avec un upload NON signé
+     *    (preset « ecotrack_reports ») → Cloudinary refusait l'envoi ;
+     *  - la photo est compressée (comme pour les signalements) avant l'envoi ;
+     *  - set(..., merge) au lieu de update() : fonctionne même si le document n'a pas encore ce champ.
+     */
     private void uploadPhoto() {
         FirebaseUser current = mAuth.getCurrentUser();
-
-        if (current == null || pendingImageUri == null) {
-            return;
-        }
+        if (current == null || pendingImageUri == null) return;
 
         setLoading(true);
+        Toast.makeText(this, R.string.photo_preparing, Toast.LENGTH_SHORT).show();
 
-        String uid = current.getUid();
+        final String uid = current.getUid();
+        final Uri source = pendingImageUri;
 
-        try {
-            MediaManager.get()
-                    .upload(pendingImageUri)
-                    .unsigned("ecotrack_reports")
-                    .option("folder", "ecotrack/profiles/" + uid)
-                    .option("public_id", "profile_" + uid)
-                    .option("overwrite", true)
-                    .callback(new UploadCallback() {
+        new Thread(() -> {
+            java.io.File compressed;
+            try {
+                compressed = tn.isims.tp.ecotrack.utils.ImageUtils.compressImage(
+                        this, source, "profile_" + System.currentTimeMillis() + ".jpg");
+            } catch (Exception e) {
+                runOnUiThread(() -> onPhotoUploadError(e.getMessage()));
+                return;
+            }
+            final java.io.File file = compressed;
+            runOnUiThread(() -> {
+                try {
+                    MediaManager.get()
+                            .upload(Uri.fromFile(file))
+                            .unsigned("ecotrack_reports")
+                            .option("folder", "ecotrack/profiles/" + uid)
+                            .callback(new UploadCallback() {
+                                @Override public void onStart(String requestId) { }
+                                @Override public void onProgress(String requestId, long bytes, long totalBytes) { }
 
-                        @Override
-                        public void onStart(String requestId) {
-                        }
+                                @Override
+                                public void onSuccess(String requestId, Map resultData) {
+                                    Object url = resultData.get("secure_url");
+                                    if (url == null) url = resultData.get("url");
+                                    if (url == null) {
+                                        runOnUiThread(() -> onPhotoUploadError("URL"));
+                                        return;
+                                    }
+                                    savePhotoUrl(current, uid, url.toString());
+                                }
 
-                        @Override
-                        public void onProgress(
-                                String requestId,
-                                long bytes,
-                                long totalBytes
-                        ) {
-                        }
+                                @Override
+                                public void onError(String requestId, ErrorInfo error) {
+                                    runOnUiThread(() -> onPhotoUploadError(error.getDescription()));
+                                }
 
-                        @Override
-                        public void onSuccess(
-                                String requestId,
-                                Map resultData
-                        ) {
-                            String imageUrl = (String) resultData.get("secure_url");
+                                @Override public void onReschedule(String requestId, ErrorInfo error) { }
+                            })
+                            .dispatch();
+                } catch (Exception e) {
+                    onPhotoUploadError(e.getMessage());
+                }
+            });
+        }).start();
+    }
 
-                            if (imageUrl == null || imageUrl.isEmpty()) {
-                                runOnUiThread(() -> {
-                                    setLoading(false);
-                                    Toast.makeText(
-                                            ProfileActivity.this,
-                                            "URL de la photo indisponible",
-                                            Toast.LENGTH_LONG
-                                    ).show();
-                                });
-                                return;
-                            }
+    private void savePhotoUrl(FirebaseUser current, String uid, String imageUrl) {
+        java.util.Map<String, Object> data = new java.util.HashMap<>();
+        data.put("photoUrl", imageUrl);
 
-                            db.collection("users")
-                                    .document(uid)
-                                    .update("photoUrl", imageUrl)
-                                    .addOnSuccessListener(unused -> {
+        db.collection("users").document(uid)
+                .set(data, com.google.firebase.firestore.SetOptions.merge())
+                .addOnSuccessListener(unused -> {
+                    current.updateProfile(new UserProfileChangeRequest.Builder()
+                            .setPhotoUri(Uri.parse(imageUrl)).build());
+                    runOnUiThread(() -> {
+                        setLoading(false);
+                        Glide.with(ProfileActivity.this).load(imageUrl).circleCrop().into(ivAvatar);
+                        Toast.makeText(ProfileActivity.this, R.string.photo_updated, Toast.LENGTH_SHORT).show();
+                    });
+                })
+                .addOnFailureListener(e -> runOnUiThread(() -> onPhotoUploadError(e.getMessage())));
+    }
 
-                                        UserProfileChangeRequest request =
-                                                new UserProfileChangeRequest.Builder()
-                                                        .setPhotoUri(Uri.parse(imageUrl))
-                                                        .build();
+    private void onPhotoUploadError(String message) {
+        setLoading(false);
+        Toast.makeText(this, getString(R.string.photo_upload_failed, message), Toast.LENGTH_LONG).show();
+        // On remet l'ancienne photo
+        loadProfile();
+    }
 
-                                        current.updateProfile(request);
+    // =========================================================
+    // CHANGEMENT DU MOT DE PASSE
+    // =========================================================
 
-                                        runOnUiThread(() -> {
-                                            setLoading(false);
-
-                                            Glide.with(ProfileActivity.this)
-                                                    .load(imageUrl)
-                                                    .circleCrop()
-                                                    .into(ivAvatar);
-
-                                            Toast.makeText(
-                                                    ProfileActivity.this,
-                                                    "Photo de profil mise à jour",
-                                                    Toast.LENGTH_SHORT
-                                            ).show();
-                                        });
-                                    })
-                                    .addOnFailureListener(e ->
-                                            runOnUiThread(() -> {
-                                                setLoading(false);
-                                                Toast.makeText(
-                                                        ProfileActivity.this,
-                                                        "Erreur Firestore : " + e.getMessage(),
-                                                        Toast.LENGTH_LONG
-                                                ).show();
-                                            })
-                                    );
-                        }
-
-                        @Override
-                        public void onError(
-                                String requestId,
-                                ErrorInfo error
-                        ) {
-                            runOnUiThread(() -> {
-                                setLoading(false);
-
-                                Toast.makeText(
-                                        ProfileActivity.this,
-                                        "Upload échoué : " + error.getDescription(),
-                                        Toast.LENGTH_LONG
-                                ).show();
-                            });
-                        }
-
-                        @Override
-                        public void onReschedule(
-                                String requestId,
-                                ErrorInfo error
-                        ) {
-                        }
-                    })
-                    .dispatch();
-
-        } catch (Exception e) {
-            setLoading(false);
-
-            Toast.makeText(
-                    this,
-                    "Erreur Cloudinary : " + e.getMessage(),
-                    Toast.LENGTH_LONG
-            ).show();
+    /** Les 3 badges : gagnés en couleur, à débloquer en gris avec le seuil de points. */
+    private void renderBadges(java.util.List<String> earned, long points) {
+        android.widget.LinearLayout container = findViewById(R.id.badgesContainer);
+        TextView hint = findViewById(R.id.tvBadgesHint);
+        container.removeAllViews();
+        for (int i = 0; i < tn.isims.tp.ecotrack.utils.BadgeUtils.IDS.length; i++) {
+            String id = tn.isims.tp.ecotrack.utils.BadgeUtils.IDS[i];
+            boolean ok = earned.contains(id);
+            View tile = getLayoutInflater().inflate(R.layout.item_badge, container, false);
+            ((TextView) tile.findViewById(R.id.tvBadgeEmoji)).setText(tn.isims.tp.ecotrack.utils.BadgeUtils.EMOJIS[i]);
+            String label = tn.isims.tp.ecotrack.utils.BadgeUtils.label(this, id);
+            ((TextView) tile.findViewById(R.id.tvBadgeName)).setText(label.substring(label.indexOf(' ') + 1));
+            ((TextView) tile.findViewById(R.id.tvBadgeInfo)).setText(ok ? getString(R.string.badge_earned)
+                    : getString(R.string.badge_locked, tn.isims.tp.ecotrack.utils.BadgeUtils.THRESHOLDS[i]));
+            tile.setAlpha(ok ? 1f : 0.45f);
+            container.addView(tile);
         }
+        hint.setText(getString(R.string.badges_hint, earned.size()));
+    }
+
+    private void showChangePasswordDialog() {
+        FirebaseUser current = mAuth.getCurrentUser();
+        if (current == null || current.getEmail() == null) return;
+
+        View view = getLayoutInflater().inflate(R.layout.dialog_change_password, null);
+        TextInputLayout tilCurrent = view.findViewById(R.id.tilCurrentPassword);
+        TextInputLayout tilNew = view.findViewById(R.id.tilNewPassword);
+        TextInputLayout tilConfirm = view.findViewById(R.id.tilConfirmNewPassword);
+        TextInputEditText etCurrent = view.findViewById(R.id.etCurrentPassword);
+        TextInputEditText etNew = view.findViewById(R.id.etNewPassword);
+        TextInputEditText etConfirm = view.findViewById(R.id.etConfirmNewPassword);
+        ProgressBar progress = view.findViewById(R.id.progressChangePassword);
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.change_password_action)
+                .setView(view)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_save, null) // géré plus bas (pas de fermeture auto)
+                .create();
+
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String oldPwd = etCurrent.getText() != null ? etCurrent.getText().toString() : "";
+            String newPwd = etNew.getText() != null ? etNew.getText().toString() : "";
+            String confirm = etConfirm.getText() != null ? etConfirm.getText().toString() : "";
+
+            tilCurrent.setError(null);
+            tilNew.setError(null);
+            tilConfirm.setError(null);
+
+            if (oldPwd.isEmpty()) { tilCurrent.setError(getString(R.string.password_error_required)); return; }
+            if (newPwd.length() < 6) { tilNew.setError(getString(R.string.password_error_short)); return; }
+            if (newPwd.equals(oldPwd)) { tilNew.setError(getString(R.string.password_error_same)); return; }
+            if (!newPwd.equals(confirm)) { tilConfirm.setError(getString(R.string.password_error_mismatch)); return; }
+
+            progress.setVisibility(View.VISIBLE);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+
+            // Firebase exige une connexion récente : on ré-authentifie avec l'ancien mot de passe
+            com.google.firebase.auth.AuthCredential credential =
+                    com.google.firebase.auth.EmailAuthProvider.getCredential(current.getEmail(), oldPwd);
+
+            current.reauthenticate(credential)
+                    .addOnSuccessListener(r -> current.updatePassword(newPwd)
+                            .addOnSuccessListener(u -> {
+                                dialog.dismiss();
+                                // Mot de passe changé → déconnexion et retour à la connexion
+                                mAuth.signOut();
+                                Toast.makeText(this, R.string.password_changed_relogin, Toast.LENGTH_LONG).show();
+                                Intent intent = new Intent(this, LoginActivity.class);
+                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                                startActivity(intent);
+                                finish();
+                            })
+                            .addOnFailureListener(e -> {
+                                progress.setVisibility(View.GONE);
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                                tilNew.setError(e.getMessage());
+                            }))
+                    .addOnFailureListener(e -> {
+                        progress.setVisibility(View.GONE);
+                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                        tilCurrent.setError(getString(R.string.password_error_current));
+                    });
+        }));
+        dialog.show();
     }
 
     private void sendResetPassword() {
@@ -533,7 +613,7 @@ public class ProfileActivity extends AppCompatActivity {
         if (current == null || current.getEmail() == null) {
             Toast.makeText(
                     this,
-                    "Adresse e-mail introuvable",
+                    getString(R.string.prof_email_missing),
                     Toast.LENGTH_SHORT
             ).show();
             return;
@@ -547,8 +627,7 @@ public class ProfileActivity extends AppCompatActivity {
 
                     Toast.makeText(
                             this,
-                            "E-mail de réinitialisation envoyé à "
-                                    + current.getEmail(),
+                            getString(R.string.reset_email_sent, current.getEmail()),
                             Toast.LENGTH_LONG
                     ).show();
                 })
@@ -557,7 +636,7 @@ public class ProfileActivity extends AppCompatActivity {
 
                     Toast.makeText(
                             this,
-                            "Erreur : " + e.getMessage(),
+                            getString(R.string.common_error_prefix) + e.getMessage(),
                             Toast.LENGTH_LONG
                     ).show();
                 });
@@ -622,6 +701,7 @@ public class ProfileActivity extends AppCompatActivity {
         btnSave.setEnabled(!loading);
         fabChangePhoto.setEnabled(!loading);
         btnResetPassword.setEnabled(!loading);
+        btnChangePassword.setEnabled(!loading);
 
         btnSave.setAlpha(loading ? 0.6f : 1f);
         fabChangePhoto.setAlpha(loading ? 0.6f : 1f);

@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F8F5">
+    android:background="@color/mod_background">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -55,7 +55,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     android:text="@string/explorez_les_points_pres_de_vous"
-                    android:textColor="#DDF5E5"
+                    android:textColor="@color/green_light"
                     android:textSize="12sp"/>
 
             </LinearLayout>
@@ -208,7 +208,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
-                    android:text="0 point(s) trouvé(s)"
+                    android:text=""
                     android:textColor="@color/gray_text"
                     android:textSize="11sp"/>
 
@@ -222,7 +222,7 @@
                 android:textAllCaps="false"
                 android:textSize="12sp"
                 android:textColor="@color/green_dark"
-                app:backgroundTint="#E9F7EE"
+                app:backgroundTint="@color/green_light"
                 app:cornerRadius="13dp"
                 app:icon="@drawable/ic_my_location"
                 app:iconTint="@color/green_primary"

@@ -32,7 +32,7 @@
                 android:padding="10dp"
                 android:background="@drawable/bg_back_circle"
                 android:src="@drawable/ic_arrow_back"
-                android:contentDescription="Retour"
+                android:contentDescription="@string/action_back"
                 app:tint="@color/white" />
 
             <LinearLayout
@@ -55,7 +55,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     android:text="@string/g_rez_vos_informations_personnelles"
-                    android:textColor="#DDF5E5"
+                    android:textColor="@color/green_light"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -63,7 +63,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:src="@drawable/ic_ecotrack_logo"
-                android:contentDescription="EcoTrack"
+                android:contentDescription="@string/app_name"
                 android:alpha="0.9" />
         </LinearLayout>
 
@@ -100,14 +100,14 @@
                         android:padding="3dp"
                         android:scaleType="centerCrop"
                         android:src="@drawable/ic_ecotrack_logo"
-                        android:contentDescription="Photo de profil" />
+                        android:contentDescription="@string/profile_photo_desc" />
 
                     <com.google.android.material.floatingactionbutton.FloatingActionButton
                         android:id="@+id/fabChangePhoto"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="bottom|end"
-                        android:contentDescription="Modifier la photo"
+                        android:contentDescription="@string/profile_edit_photo_desc"
                         android:src="@android:drawable/ic_menu_camera"
                         app:backgroundTint="@color/green_primary"
                         app:fabSize="mini"
@@ -138,12 +138,13 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
+                    android:id="@+id/tvProfileRole"
                     android:background="@drawable/bg_profile_member"
                     android:paddingStart="13dp"
                     android:paddingEnd="13dp"
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
-                    android:text="🌱 Membre EcoTrack"
+                    android:text="@string/profile_role_resident"
                     android:textColor="@color/green_dark"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -157,7 +158,7 @@
             android:layout_marginStart="20dp"
             android:layout_marginTop="22dp"
             android:layout_marginBottom="10dp"
-            android:text="Mon impact"
+            android:text="@string/profile_impact_title"
             android:textColor="@color/text_primary"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -207,7 +208,7 @@
                     android:layout_width="1dp"
                     android:layout_height="42dp"
                     android:layout_gravity="center_vertical"
-                    android:background="#E6EEE8" />
+                    android:background="@color/mod_border" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -238,7 +239,7 @@
                     android:layout_width="1dp"
                     android:layout_height="42dp"
                     android:layout_gravity="center_vertical"
-                    android:background="#E6EEE8" />
+                    android:background="@color/mod_border" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -267,6 +268,49 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Badges -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardBadges"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="12dp"
+            app:cardBackgroundColor="@color/white"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="2dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/badges_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvBadgesHint"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/gray_text"
+                    android:textSize="12sp" />
+
+                <!-- 3 badges : gagnés en couleur, à débloquer en gris -->
+                <LinearLayout
+                    android:id="@+id/badgesContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- Personal information -->
         <TextView
             android:layout_width="wrap_content"
@@ -274,7 +318,7 @@
             android:layout_marginStart="20dp"
             android:layout_marginTop="22dp"
             android:layout_marginBottom="10dp"
-            android:text="Informations personnelles"
+            android:text="@string/profile_info_title"
             android:textColor="@color/text_primary"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -377,59 +421,76 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
+                android:orientation="vertical"
                 android:padding="18dp">
 
-                <ImageView
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:padding="10dp"
-                    android:background="@drawable/bg_profile_icon"
-                    android:src="@android:drawable/ic_lock_lock"
-                    app:tint="@color/green_primary"
-                    android:contentDescription="Sécurité" />
-
+                <!-- En-tête : une seule icône + titre + sous-titre -->
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:layout_marginStart="13dp">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/changer_le_mot_de_passe"
-                        android:textColor="@color/text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                    <ImageView
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:padding="10dp"
+                        android:background="@drawable/bg_profile_icon"
+                        android:src="@drawable/ic_lock"
+                        app:tint="@color/green_primary"
+                        android:contentDescription="@null" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/recevoir_un_lien_s_curis_par_e_mail"
-                        android:textColor="@color/gray_text"
-                        android:textSize="11sp" />
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:layout_marginStart="13dp">
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnResetPassword"
-                        style="@style/Widget.MaterialComponents.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="-10dp"
-                        android:text="@string/envoyer_un_email_de_r_initialisation"
-                        android:textAllCaps="false"
-                        android:textColor="@color/green_primary" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/password_section_title"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/change_password_subtitle"
+                            android:textColor="@color/gray_text"
+                            android:textSize="12sp" />
+                    </LinearLayout>
                 </LinearLayout>
 
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@android:drawable/ic_media_next"
-                    app:tint="@color/gray_text"
-                    android:contentDescription="@null" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnChangePassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/change_password_action"
+                    android:textAllCaps="false"
+                    android:textSize="15sp"
+                    app:backgroundTint="@color/green_primary"
+                    app:cornerRadius="14dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnResetPassword"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="8dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:text="@string/password_forgot_action"
+                    android:textAllCaps="false"
+                    android:textSize="14sp"
+                    android:textColor="@color/green_primary"
+                    app:cornerRadius="14dp"
+                    app:strokeColor="@color/mod_border"
+                    app:strokeWidth="1dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

@@ -30,8 +30,8 @@
                 android:layout_height="42dp"
                 android:padding="10dp"
                 android:background="@drawable/bg_back_circle"
-                android:src="@android:drawable/ic_media_previous"
-                android:contentDescription="Retour"
+                android:src="@drawable/ic_arrow_back"
+                android:contentDescription="@string/action_back"
                 app:tint="@color/white" />
 
             <LinearLayout
@@ -42,6 +42,7 @@
                 android:layout_marginStart="14dp">
 
                 <TextView
+                    android:id="@+id/tvHeaderTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/mes_signalements"
@@ -50,11 +51,12 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvHeaderSubtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/suivez_vos_contributions_environnementales"
                     android:textColor="#DDF3DF"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:layout_marginTop="4dp" />
 
             </LinearLayout>
@@ -64,7 +66,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:contentDescription="@string/ajouter_un_signalement"
-                android:src="@android:drawable/ic_input_add"
+                android:src="@drawable/ic_add"
                 app:backgroundTint="@color/white"
                 app:tint="@color/green_primary"
                 app:fabSize="mini"
@@ -95,6 +97,7 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvReportsCountLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/signalements_enregistr_s"
@@ -121,12 +124,251 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/chaque_geste_compte_pour_prot_ger_notre_plan_te"
-                android:textColor="#E8F7EC"
+                android:textColor="@color/green_light"
                 android:textSize="11sp"
                 android:layout_marginStart="10dp" />
 
         </LinearLayout>
 
+        <!-- Onglets : mes signalements / toute la communauté -->
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tabsScope"
+            style="@style/EcoSegmentedTabs"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="18dp">
+
+            <com.google.android.material.tabs.TabItem
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/reports_tab_mine" />
+
+            <com.google.android.material.tabs.TabItem
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/reports_tab_community" />
+        </com.google.android.material.tabs.TabLayout>
+
+    </LinearLayout>
+
+    <!-- FILTRES : catégorie + date + statut -->
+    <LinearLayout
+        android:id="@+id/filterBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/white"
+        android:elevation="2dp"
+        android:orientation="vertical"
+        android:paddingTop="10dp"
+        android:paddingBottom="8dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="8dp">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_filter_list"
+                app:tint="@color/green_primary" />
+
+            <TextView
+                android:id="@+id/tvFilterSummary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="@string/filter_title"
+                android:textColor="@color/green_dark"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnResetFilters"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="36dp"
+                android:text="@string/filter_reset"
+                android:textAllCaps="false"
+                android:textColor="@color/green_primary"
+                android:textSize="12sp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <!-- Catégories : créées dynamiquement à partir des signalements -->
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupCategory"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                app:chipSpacingHorizontal="8dp"
+                app:selectionRequired="true"
+                app:singleLine="true"
+                app:singleSelection="true" />
+        </HorizontalScrollView>
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupDate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                app:chipSpacingHorizontal="8dp"
+                app:selectionRequired="true"
+                app:singleLine="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipDateAll"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true" android:checked="true"
+                    android:text="@string/filter_date_all"
+                    android:textColor="@color/eco_chip_text"
+                    app:chipBackgroundColor="@color/eco_chip_bg"
+                    app:chipStrokeWidth="0dp"
+                    app:checkedIconVisible="false"/>
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipDate7"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true"
+                    android:text="@string/filter_date_7"
+                    android:textColor="@color/eco_chip_text"
+                    app:chipBackgroundColor="@color/eco_chip_bg"
+                    app:chipStrokeWidth="0dp"
+                    app:checkedIconVisible="false"/>
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipDate30"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true"
+                    android:text="@string/filter_date_30"
+                    android:textColor="@color/eco_chip_text"
+                    app:chipBackgroundColor="@color/eco_chip_bg"
+                    app:chipStrokeWidth="0dp"
+                    app:checkedIconVisible="false"/>
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipDateYear"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true"
+                    android:text="@string/filter_date_year"
+                    android:textColor="@color/eco_chip_text"
+                    app:chipBackgroundColor="@color/eco_chip_bg"
+                    app:chipStrokeWidth="0dp"
+                    app:checkedIconVisible="false"/>
+            </com.google.android.material.chip.ChipGroup>
+        </HorizontalScrollView>
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                app:chipSpacingHorizontal="8dp"
+                app:selectionRequired="true"
+                app:singleLine="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipStatusAll"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true" android:checked="true"
+                    android:text="@string/filter_status_all"
+                    android:textColor="@color/eco_chip_text"
+                    app:chipBackgroundColor="@color/eco_chip_bg"
+                    app:chipStrokeWidth="0dp"
+                    app:checkedIconVisible="false"/>
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipStatusSubmitted"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true"
+                    android:text="@string/st_soumis"
+                    android:textColor="@color/eco_chip_text"
+                    app:chipBackgroundColor="@color/eco_chip_bg"
+                    app:chipStrokeWidth="0dp"
+                    app:checkedIconVisible="false"/>
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipStatusReview"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true"
+                    android:text="@string/st_en_examen"
+                    android:textColor="@color/eco_chip_text"
+                    app:chipBackgroundColor="@color/eco_chip_bg"
+                    app:chipStrokeWidth="0dp"
+                    app:checkedIconVisible="false"/>
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipStatusProgress"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true"
+                    android:text="@string/st_en_cours"
+                    android:textColor="@color/eco_chip_text"
+                    app:chipBackgroundColor="@color/eco_chip_bg"
+                    app:chipStrokeWidth="0dp"
+                    app:checkedIconVisible="false"/>
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipStatusResolved"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true"
+                    android:text="@string/st_resolu"
+                    android:textColor="@color/eco_chip_text"
+                    app:chipBackgroundColor="@color/eco_chip_bg"
+                    app:chipStrokeWidth="0dp"
+                    app:checkedIconVisible="false"/>
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipStatusRefused"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true"
+                    android:text="@string/st_refuse"
+                    android:textColor="@color/eco_chip_text"
+                    app:chipBackgroundColor="@color/eco_chip_bg"
+                    app:chipStrokeWidth="0dp"
+                    app:checkedIconVisible="false"/>
+            </com.google.android.material.chip.ChipGroup>
+        </HorizontalScrollView>
     </LinearLayout>
 
     <!-- CONTENT -->
@@ -178,6 +420,7 @@
                 </FrameLayout>
 
                 <TextView
+                    android:id="@+id/tvEmptyTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/aucun_signalement"
@@ -187,6 +430,7 @@
                     android:layout_marginTop="20dp" />
 
                 <TextView
+                    android:id="@+id/tvEmptyMessage"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/vous_n_avez_pas_encore_effectu_de_signalement_nappuyez_sur_pour_contribuer_un_environnement_plus_propre"

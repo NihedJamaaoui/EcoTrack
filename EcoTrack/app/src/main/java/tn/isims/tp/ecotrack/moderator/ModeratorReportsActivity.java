@@ -1,4 +1,3 @@
-
 package tn.isims.tp.ecotrack.moderator;
 
 import android.content.Intent;
@@ -6,9 +5,7 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
-import android.widget.ArrayAdapter;
-import android.widget.AutoCompleteTextView;
-import android.widget.LinearLayout;
+import android.widget.EditText;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -19,740 +16,269 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
+import com.google.firebase.Timestamp;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.Calendar;
 import java.util.List;
-import java.util.Set;
+import java.util.Locale;
+import java.util.TreeSet;
 
-import tn.isims.tp.ecotrack.ModeratorDashboardActivity;
 import tn.isims.tp.ecotrack.R;
-import tn.isims.tp.ecotrack.adapters.ModeratorReportAdapter;
+import tn.isims.tp.ecotrack.adapters.ReportRowAdapter;
 import tn.isims.tp.ecotrack.models.Report;
-import tn.isims.tp.ecotrack.repositories.ReportRepository;
+import tn.isims.tp.ecotrack.utils.EdgeToEdge;
+import tn.isims.tp.ecotrack.utils.FirebaseErrors;
+import tn.isims.tp.ecotrack.utils.ModeratorNav;
+import tn.isims.tp.ecotrack.utils.StatusUtils;
 
+/**
+ * File des signalements du modérateur — temps réel.
+ * Recherche + filtres (statut, date, catégorie) + tri. Extra optionnel "status" pour ouvrir déjà filtré.
+ */
 public class ModeratorReportsActivity extends AppCompatActivity {
 
-    // =========================================================
-    // VIEWS
-    // =========================================================
+    private static final String ALL = "__ALL__";
 
-    private AutoCompleteTextView spStatus;
-    private AutoCompleteTextView spCategory;
-    private AutoCompleteTextView spDate;
-    private AutoCompleteTextView spSort;
+    private final FirebaseFirestore db = FirebaseFirestore.getInstance();
+    private final List<Report> allReports = new ArrayList<>();
+    private final List<Report> shown = new ArrayList<>();
+    private ReportRowAdapter adapter;
+    private ListenerRegistration listener;
 
-    private RecyclerView rvReports;
-    private SwipeRefreshLayout swipeRefresh;
-    private ProgressBar progressReports;
-    private LinearLayout layoutReportsEmpty;
+    private EditText etSearch;
+    private View btnClearSearch, layoutEmpty;
+    private TextView tvSubtitle, tvResultCount;
+    private ChipGroup chipGroupStatus, chipGroupDate, chipGroupCategory;
+    private MaterialButton btnSort, btnReset;
+    private ProgressBar progress;
+    private SwipeRefreshLayout swipe;
+    private BottomNavigationView bottomNavigation;
 
-    private TextView tvResultCount;
-    private TextView tvActiveFilters;
-    private TextView btnResetFilters;
-
-    private TextInputEditText searchInput;
-
-    // =========================================================
-    // DATA
-    // =========================================================
-
-    private ModeratorReportAdapter adapter;
-    private ReportRepository repository;
-
-    private List<Report> currentReports = new ArrayList<>();
-
-    // =========================================================
-    // FILTER VALUES
-    // =========================================================
-
-    private String selectedStatus = "TOUS";
-    private String selectedCategory = "TOUTES";
-    private String selectedDate = "TOUTES";
-    private String selectedSort = "RECENTS";
-    private String currentSearch = "";
-
-    private boolean initializing = true;
-
-    // Empêche les anciens chargements de remplacer les plus récents
-    private int loadRequestId = 0;
-
-    // =========================================================
-    // ACTIVITY
-    // =========================================================
+    private String selectedCategory = ALL;
+    private boolean oldestFirst = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-
         super.onCreate(savedInstanceState);
-
         setContentView(R.layout.activity_moderator_reports);
+        EdgeToEdge.apply(this, findViewById(R.id.reportsHeader), null);
 
-        initializeViews();
-        initializeRecyclerView();
-        initializeFilters();
-        initializeListeners();
-
-        repository = new ReportRepository();
-
-        updateActiveFilters();
-
-        loadReports();
-    }
-
-    // =========================================================
-    // INITIALIZE VIEWS
-    // =========================================================
-
-    private void initializeViews() {
-
-        spStatus = findViewById(R.id.spStatus);
-        spCategory = findViewById(R.id.spCategory);
-        spDate = findViewById(R.id.spDate);
-        spSort = findViewById(R.id.spSort);
-
-        rvReports = findViewById(R.id.rvModeratorReports);
-        swipeRefresh = findViewById(R.id.swipeReports);
-        progressReports = findViewById(R.id.progressReports);
-        layoutReportsEmpty = findViewById(R.id.layoutReportsEmpty);
-
+        etSearch = findViewById(R.id.etReportSearch);
+        btnClearSearch = findViewById(R.id.btnClearSearch);
+        layoutEmpty = findViewById(R.id.layoutReportsEmpty);
+        tvSubtitle = findViewById(R.id.tvReportsSubtitle);
         tvResultCount = findViewById(R.id.tvResultCount);
-        tvActiveFilters = findViewById(R.id.tvActiveFilters);
-        btnResetFilters = findViewById(R.id.btnResetFilters);
+        chipGroupStatus = findViewById(R.id.chipGroupStatus);
+        chipGroupDate = findViewById(R.id.chipGroupDate);
+        chipGroupCategory = findViewById(R.id.chipGroupCategory);
+        btnSort = findViewById(R.id.btnSort);
+        btnReset = findViewById(R.id.btnResetFilters);
+        progress = findViewById(R.id.progressReports);
+        swipe = findViewById(R.id.swipeReports);
+        bottomNavigation = findViewById(R.id.bottomNavigation);
 
-        searchInput = findViewById(R.id.etReportSearch);
-    }
+        RecyclerView rv = findViewById(R.id.rvModeratorReports);
+        adapter = new ReportRowAdapter(shown, true, r -> {
+            Intent intent = new Intent(this, ModeratorReportDetailActivity.class);
+            intent.putExtra("reportId", r.id);
+            startActivity(intent);
+        });
+        rv.setLayoutManager(new LinearLayoutManager(this));
+        rv.setAdapter(adapter);
 
-    // =========================================================
-    // RECYCLER VIEW
-    // =========================================================
+        // Ouverture déjà filtrée depuis le tableau de bord
+        String initialStatus = getIntent().getStringExtra("status");
+        if (initialStatus != null) chipGroupStatus.check(chipForStatus(initialStatus));
 
-    private void initializeRecyclerView() {
-
-        rvReports.setLayoutManager(
-                new LinearLayoutManager(this)
-        );
-
-        adapter = new ModeratorReportAdapter(
-                new ArrayList<>(),
-                this::openReportDetail
-        );
-
-        rvReports.setAdapter(adapter);
-    }
-
-    // =========================================================
-    // FILTER INITIALIZATION
-    // =========================================================
-
-    private void initializeFilters() {
-
-        initializing = true;
-
-        // -----------------------------------------------------
-        // STATUS OPTIONS
-        // -----------------------------------------------------
-
-        String[] statuses = {
-                "Tous les statuts",
-                "Soumis",
-                "En examen",
-                "En cours",
-                "Résolus"
-        };
-
-        ArrayAdapter<String> statusAdapter =
-                new ArrayAdapter<>(
-                        this,
-                        android.R.layout.simple_dropdown_item_1line,
-                        statuses
-                );
-
-        spStatus.setAdapter(statusAdapter);
-
-        // -----------------------------------------------------
-        // DATE OPTIONS
-        // -----------------------------------------------------
-
-        String[] dates = {
-                "Toutes les dates",
-                "Aujourd'hui",
-                "7 derniers jours",
-                "30 derniers jours"
-        };
-
-        ArrayAdapter<String> dateAdapter =
-                new ArrayAdapter<>(
-                        this,
-                        android.R.layout.simple_dropdown_item_1line,
-                        dates
-                );
-
-        spDate.setAdapter(dateAdapter);
-
-        // -----------------------------------------------------
-        // SORT OPTIONS
-        // -----------------------------------------------------
-
-        String[] sorts = {
-                "Plus récents",
-                "Plus anciens"
-        };
-
-        ArrayAdapter<String> sortAdapter =
-                new ArrayAdapter<>(
-                        this,
-                        android.R.layout.simple_dropdown_item_1line,
-                        sorts
-                );
-
-        spSort.setAdapter(sortAdapter);
-
-        // -----------------------------------------------------
-        // CATEGORY
-        // -----------------------------------------------------
-
-        updateCategoryDropdown();
-
-        // -----------------------------------------------------
-        // DEFAULT VALUES
-        // -----------------------------------------------------
-
-        spStatus.setText(statuses[0], false);
-        spCategory.setText("Toutes catégories", false);
-        spDate.setText(dates[0], false);
-        spSort.setText(sorts[0], false);
-
-        initializing = false;
-    }
-
-    // =========================================================
-    // CATEGORY DROPDOWN
-    // =========================================================
-
-    private void updateCategoryDropdown() {
-
-        Set<String> categories = new LinkedHashSet<>();
-
-        for (Report report : currentReports) {
-
-            if (report != null
-                    && report.category != null
-                    && !report.category.trim().isEmpty()) {
-
-                categories.add(report.category.trim());
+        etSearch.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(Editable s) {
+                btnClearSearch.setVisibility(s.length() > 0 ? View.VISIBLE : View.GONE);
+                applyFilters();
             }
-        }
+        });
+        btnClearSearch.setOnClickListener(v -> etSearch.setText(""));
+        chipGroupStatus.setOnCheckedStateChangeListener((g, ids) -> applyFilters());
+        chipGroupDate.setOnCheckedStateChangeListener((g, ids) -> applyFilters());
+        btnSort.setOnClickListener(v -> {
+            oldestFirst = !oldestFirst;
+            btnSort.setText(oldestFirst ? R.string.mod_sort_oldest : R.string.mod_sort_recent);
+            applyFilters();
+        });
+        btnReset.setOnClickListener(v -> {
+            etSearch.setText("");
+            chipGroupStatus.check(R.id.chipStatusAll);
+            chipGroupDate.check(R.id.chipDateAll);
+            selectedCategory = ALL;
+            oldestFirst = false;
+            btnSort.setText(R.string.mod_sort_recent);
+            rebuildCategories();
+            applyFilters();
+        });
 
-        List<String> categoryOptions = new ArrayList<>();
+        swipe.setColorSchemeResources(R.color.green_primary);
+        swipe.setOnRefreshListener(() -> { stopListening(); startListening(); });
 
-        categoryOptions.add("Toutes catégories");
-        categoryOptions.addAll(categories);
-
-        ArrayAdapter<String> categoryAdapter =
-                new ArrayAdapter<>(
-                        this,
-                        android.R.layout.simple_dropdown_item_1line,
-                        categoryOptions
-                );
-
-        spCategory.setAdapter(categoryAdapter);
-
-        // Si la catégorie actuelle existe encore, la conserver
-        boolean categoryExists =
-                "TOUTES".equals(selectedCategory);
-
-        for (String category : categories) {
-
-            if (category.equalsIgnoreCase(selectedCategory)) {
-                categoryExists = true;
-                break;
-            }
-        }
-
-        if (!categoryExists) {
-            selectedCategory = "TOUTES";
-        }
-
-        if ("TOUTES".equals(selectedCategory)) {
-
-            spCategory.setText(
-                    "Toutes catégories",
-                    false
-            );
-
-        } else {
-
-            spCategory.setText(
-                    selectedCategory,
-                    false
-            );
-        }
+        ModeratorNav.setup(this, bottomNavigation, R.id.nav_reports);
+        rebuildCategories();
     }
 
-    // =========================================================
-    // LISTENERS
-    // =========================================================
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String status = intent.getStringExtra("status");
+        if (status != null) chipGroupStatus.check(chipForStatus(status));
+    }
 
-    private void initializeListeners() {
+    @Override protected void onStart() { super.onStart(); startListening(); }
 
-        // -----------------------------------------------------
-        // STATUS
-        // -----------------------------------------------------
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ModeratorNav.reselect(bottomNavigation, R.id.nav_reports);
+    }
 
-        spStatus.setOnItemClickListener(
-                (parent, view, position, id) -> {
+    @Override protected void onStop() { stopListening(); super.onStop(); }
 
-                    if (initializing) {
-                        return;
-                    }
-
-                    switch (position) {
-
-                        case 1:
-                            selectedStatus = "SOUMIS";
-                            break;
-
-                        case 2:
-                            selectedStatus = "EN_EXAMEN";
-                            break;
-
-                        case 3:
-                            selectedStatus = "EN_COURS";
-                            break;
-
-                        case 4:
-                            selectedStatus = "RESOLU";
-                            break;
-
-                        default:
-                            selectedStatus = "TOUS";
-                            break;
-                    }
-
-                    // Filtrage local uniquement
-                    adapter.setStatusFilter(selectedStatus);
-
-                    updateUI();
-                    updateActiveFilters();
+    private void startListening() {
+        if (listener != null) return;
+        listener = db.collection("reports").addSnapshotListener((snap, e) -> {
+            progress.setVisibility(View.GONE);
+            swipe.setRefreshing(false);
+            if (e != null) {
+                // Pas de message après une déconnexion ou à la fermeture de l'écran
+                if (!FirebaseErrors.shouldIgnore(this)) {
+                    Toast.makeText(this, FirebaseErrors.message(this, e), Toast.LENGTH_LONG).show();
                 }
-        );
-
-        // -----------------------------------------------------
-        // CATEGORY
-        // -----------------------------------------------------
-
-        spCategory.setOnItemClickListener(
-                (parent, view, position, id) -> {
-
-                    if (initializing) {
-                        return;
-                    }
-
-                    if (position == 0) {
-
-                        selectedCategory = "TOUTES";
-
-                    } else {
-
-                        selectedCategory =
-                                parent.getItemAtPosition(position)
-                                        .toString();
-                    }
-
-                    adapter.setCategory(selectedCategory);
-
-                    updateUI();
-                    updateActiveFilters();
-                }
-        );
-
-        // -----------------------------------------------------
-        // DATE
-        // -----------------------------------------------------
-
-        spDate.setOnItemClickListener(
-                (parent, view, position, id) -> {
-
-                    if (initializing) {
-                        return;
-                    }
-
-                    switch (position) {
-
-                        case 1:
-                            selectedDate = "AUJOURDHUI";
-                            break;
-
-                        case 2:
-                            selectedDate = "7_JOURS";
-                            break;
-
-                        case 3:
-                            selectedDate = "30_JOURS";
-                            break;
-
-                        default:
-                            selectedDate = "TOUTES";
-                            break;
-                    }
-
-                    adapter.setDateFilter(selectedDate);
-
-                    updateUI();
-                    updateActiveFilters();
-                }
-        );
-
-        // -----------------------------------------------------
-        // SORT
-        // -----------------------------------------------------
-
-        spSort.setOnItemClickListener(
-                (parent, view, position, id) -> {
-
-                    if (initializing) {
-                        return;
-                    }
-
-                    selectedSort = position == 1
-                            ? "PLUS_ANCIENS"
-                            : "RECENTS";
-
-                    adapter.setSort(selectedSort);
-
-                    updateUI();
-                    updateActiveFilters();
-                }
-        );
-
-        // -----------------------------------------------------
-        // SEARCH
-        // -----------------------------------------------------
-
-        searchInput.addTextChangedListener(
-                new TextWatcher() {
-
-                    @Override
-                    public void beforeTextChanged(
-                            CharSequence s,
-                            int start,
-                            int count,
-                            int after) {
-                    }
-
-                    @Override
-                    public void onTextChanged(
-                            CharSequence s,
-                            int start,
-                            int before,
-                            int count) {
-
-                        currentSearch = s == null
-                                ? ""
-                                : s.toString();
-
-                        adapter.setSearchQuery(currentSearch);
-
-                        updateUI();
-                        updateActiveFilters();
-                    }
-
-                    @Override
-                    public void afterTextChanged(Editable s) {
-                    }
-                }
-        );
-
-        // -----------------------------------------------------
-        // RESET FILTERS
-        // -----------------------------------------------------
-
-        btnResetFilters.setOnClickListener(
-                v -> resetFilters()
-        );
-
-        // -----------------------------------------------------
-        // REFRESH
-        // -----------------------------------------------------
-
-        swipeRefresh.setOnRefreshListener(
-                this::loadReports
-        );
-
-        // -----------------------------------------------------
-        // BOTTOM NAVIGATION
-        // -----------------------------------------------------
-
-        BottomNavigationView bottomNavigation =
-                findViewById(R.id.bottomNavigation);
-
-        bottomNavigation.setSelectedItemId(
-                R.id.nav_reports
-        );
-
-        bottomNavigation.setOnItemSelectedListener(item -> {
-
-            int id = item.getItemId();
-
-            if (id == R.id.nav_dashboard) {
-
-                startActivity(
-                        new Intent(
-                                ModeratorReportsActivity.this,
-                                ModeratorDashboardActivity.class
-                        )
-                );
-
-                finish();
-
-                return true;
-
-            } else if (id == R.id.nav_reports) {
-
-                return true;
-
-            } else if (id == R.id.nav_analytics) {
-
-                startActivity(
-                        new Intent(
-                                ModeratorReportsActivity.this,
-                                ModeratorAnalyticsActivity.class
-                        )
-                );
-
-                finish();
-
-                return true;
+                return;
             }
-
-            return false;
+            if (snap == null) return;
+            allReports.clear();
+            int news = 0;
+            for (DocumentSnapshot d : snap.getDocuments()) {
+                Report r = d.toObject(Report.class);
+                if (r == null) continue;
+                r.id = d.getId();
+                Timestamp ts = d.getTimestamp("createdAt");
+                r.createdAtMillis = ts != null ? ts.toDate().getTime() : 0L;
+                if (StatusUtils.SOUMIS.equals(StatusUtils.normalize(r.status))) news++;
+                allReports.add(r);
+            }
+            tvSubtitle.setText(getString(R.string.mod_reports_subtitle, allReports.size(), news));
+            rebuildCategories();
+            applyFilters();
         });
     }
 
-    // =========================================================
-    // LOAD REPORTS
-    // =========================================================
-
-    private void loadReports() {
-
-        if (repository == null) {
-            repository = new ReportRepository();
-        }
-
-        final int requestId = ++loadRequestId;
-
-        progressReports.setVisibility(View.VISIBLE);
-
-        // Pendant le chargement
-        if (currentReports.isEmpty()) {
-            layoutReportsEmpty.setVisibility(View.GONE);
-        }
-
-        repository.getReports(
-                "TOUS",
-                new ReportRepository.ReportsCallback() {
-
-                    @Override
-                    public void onSuccess(List<Report> reports) {
-
-                        // Ignorer les anciens appels
-                        if (requestId != loadRequestId) {
-                            return;
-                        }
-
-                        currentReports = reports != null
-                                ? new ArrayList<>(reports)
-                                : new ArrayList<>();
-
-                        // Mise à jour des données
-                        adapter.updateReports(currentReports);
-
-                        // Appliquer les filtres actuels
-                        adapter.setStatusFilter(selectedStatus);
-                        adapter.setCategory(selectedCategory);
-                        adapter.setDateFilter(selectedDate);
-                        adapter.setSort(selectedSort);
-                        adapter.setSearchQuery(currentSearch);
-
-                        // Mise à jour catégories
-                        updateCategoryDropdown();
-
-                        updateUI();
-                        updateActiveFilters();
-
-                        progressReports.setVisibility(View.GONE);
-                        swipeRefresh.setRefreshing(false);
-                    }
-
-                    @Override
-                    public void onError(Exception error) {
-
-                        // Ignorer les anciens appels
-                        if (requestId != loadRequestId) {
-                            return;
-                        }
-
-                        // Ne jamais garder les anciennes données
-                        currentReports.clear();
-
-                        adapter.updateReports(currentReports);
-
-                        adapter.setStatusFilter(selectedStatus);
-                        adapter.setCategory(selectedCategory);
-                        adapter.setDateFilter(selectedDate);
-                        adapter.setSort(selectedSort);
-                        adapter.setSearchQuery(currentSearch);
-
-                        updateCategoryDropdown();
-
-                        updateUI();
-                        updateActiveFilters();
-
-                        progressReports.setVisibility(View.GONE);
-                        swipeRefresh.setRefreshing(false);
-
-                        Toast.makeText(
-                                ModeratorReportsActivity.this,
-                                "Erreur de chargement : "
-                                        + error.getMessage(),
-                                Toast.LENGTH_LONG
-                        ).show();
-                    }
-                }
-        );
+    private void stopListening() {
+        if (listener != null) { listener.remove(); listener = null; }
     }
 
     // =========================================================
-    // UPDATE UI
+    // FILTRES
     // =========================================================
 
-    private void updateUI() {
-
-        int count = adapter.getFilteredCount();
-
-        tvResultCount.setText(
-                count + (count > 1
-                        ? " signalements"
-                        : " signalement")
-        );
-
-        if (count == 0) {
-
-            layoutReportsEmpty.setVisibility(View.VISIBLE);
-            rvReports.setVisibility(View.GONE);
-
-        } else {
-
-            layoutReportsEmpty.setVisibility(View.GONE);
-            rvReports.setVisibility(View.VISIBLE);
+    private int chipForStatus(String status) {
+        switch (StatusUtils.normalize(status)) {
+            case StatusUtils.SOUMIS: return R.id.chipStatusNew;
+            case StatusUtils.EN_EXAMEN: return R.id.chipStatusReview;
+            case StatusUtils.EN_COURS: return R.id.chipStatusProgress;
+            case StatusUtils.RESOLU: return R.id.chipStatusResolved;
+            case StatusUtils.REFUSE: return R.id.chipStatusRefused;
+            default: return R.id.chipStatusAll;
         }
     }
 
-    // =========================================================
-    // ACTIVE FILTERS SUMMARY
-    // =========================================================
-
-    private void updateActiveFilters() {
-
-        List<String> active = new ArrayList<>();
-
-        if (!"TOUS".equals(selectedStatus)) {
-            active.add("Statut");
-        }
-
-        if (!"TOUTES".equals(selectedCategory)) {
-            active.add("Catégorie");
-        }
-
-        if (!"TOUTES".equals(selectedDate)) {
-            active.add("Date");
-        }
-
-        if (!"RECENTS".equals(selectedSort)) {
-            active.add("Tri");
-        }
-
-        if (currentSearch != null
-                && !currentSearch.trim().isEmpty()) {
-
-            active.add("Recherche");
-        }
-
-        if (active.isEmpty()) {
-
-            tvActiveFilters.setText(
-                    "Tous les signalements • Plus récents"
-            );
-
-        } else {
-
-            tvActiveFilters.setText(
-                    active.size()
-                            + " filtre(s) actif(s) : "
-                            + android.text.TextUtils.join(
-                            ", ",
-                            active
-                    )
-            );
-        }
+    private String selectedStatus() {
+        int id = chipGroupStatus.getCheckedChipId();
+        if (id == R.id.chipStatusNew) return StatusUtils.SOUMIS;
+        if (id == R.id.chipStatusReview) return StatusUtils.EN_EXAMEN;
+        if (id == R.id.chipStatusProgress) return StatusUtils.EN_COURS;
+        if (id == R.id.chipStatusResolved) return StatusUtils.RESOLU;
+        if (id == R.id.chipStatusRefused) return StatusUtils.REFUSE;
+        return null;
     }
 
-    // =========================================================
-    // RESET FILTERS
-    // =========================================================
-
-    private void resetFilters() {
-
-        selectedStatus = "TOUS";
-        selectedCategory = "TOUTES";
-        selectedDate = "TOUTES";
-        selectedSort = "RECENTS";
-        currentSearch = "";
-
-        // Affichage des valeurs par défaut
-        spStatus.setText("Tous les statuts", false);
-        spCategory.setText("Toutes catégories", false);
-        spDate.setText("Toutes les dates", false);
-        spSort.setText("Plus récents", false);
-
-        // Effacer la recherche
-        searchInput.setText("");
-
-        // Réinitialiser l'Adapter
-        adapter.setSearchQuery("");
-        adapter.setStatusFilter("TOUS");
-        adapter.setCategory("TOUTES");
-        adapter.setDateFilter("TOUTES");
-        adapter.setSort("RECENTS");
-
-        updateUI();
-        updateActiveFilters();
-
-        // Pas besoin de recharger Firestore
+    private long dateLimit() {
+        int id = chipGroupDate.getCheckedChipId();
+        Calendar c = Calendar.getInstance();
+        if (id == R.id.chipDateToday) {
+            c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0);
+            return c.getTimeInMillis();
+        }
+        if (id == R.id.chipDate7) { c.add(Calendar.DAY_OF_YEAR, -7); return c.getTimeInMillis(); }
+        if (id == R.id.chipDate30) { c.add(Calendar.DAY_OF_YEAR, -30); return c.getTimeInMillis(); }
+        return 0L;
     }
 
-    // =========================================================
-    // OPEN REPORT DETAIL
-    // =========================================================
+    private void rebuildCategories() {
+        TreeSet<String> cats = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (Report r : allReports) if (r.category != null && !r.category.trim().isEmpty()) cats.add(r.category.trim());
+        if (!ALL.equals(selectedCategory) && !cats.contains(selectedCategory)) selectedCategory = ALL;
 
-    private void openReportDetail(Report report) {
+        chipGroupCategory.setOnCheckedStateChangeListener(null);
+        chipGroupCategory.removeAllViews();
+        addCategoryChip(getString(R.string.filter_category_all), ALL);
+        for (String c : cats) addCategoryChip(c, c);
+        chipGroupCategory.setOnCheckedStateChangeListener((g, ids) -> {
+            if (ids.isEmpty()) return;
+            Chip chip = g.findViewById(ids.get(0));
+            selectedCategory = chip != null && chip.getTag() != null ? (String) chip.getTag() : ALL;
+            applyFilters();
+        });
+    }
 
-        if (report == null || report.id == null) {
-            return;
+    private void addCategoryChip(String label, String value) {
+        Chip chip = (Chip) getLayoutInflater().inflate(R.layout.item_filter_chip, chipGroupCategory, false);
+        chip.setId(View.generateViewId());
+        chip.setText(label);
+        chip.setTag(value);
+        chipGroupCategory.addView(chip);
+        if (value.equals(selectedCategory)) chip.setChecked(true);
+    }
+
+    private void applyFilters() {
+        String status = selectedStatus();
+        long limit = dateLimit();
+        String query = normalize(etSearch.getText() != null ? etSearch.getText().toString() : "");
+
+        shown.clear();
+        for (Report r : allReports) {
+            if (status != null && !status.equals(StatusUtils.normalize(r.status))) continue;
+            if (limit > 0 && r.createdAtMillis < limit) continue;
+            if (!ALL.equals(selectedCategory)
+                    && (r.category == null || !r.category.trim().equalsIgnoreCase(selectedCategory))) continue;
+            if (!query.isEmpty()) {
+                String hay = normalize((r.category == null ? "" : r.category) + " "
+                        + (r.description == null ? "" : r.description) + " "
+                        + StatusUtils.moderatorLabel(this, r.status));
+                if (!hay.contains(query)) continue;
+            }
+            shown.add(r);
         }
+        shown.sort((a, b) -> oldestFirst
+                ? Long.compare(a.createdAtMillis, b.createdAtMillis)
+                : Long.compare(b.createdAtMillis, a.createdAtMillis));
+        adapter.notifyDataSetChanged();
 
-        Intent intent = new Intent(
-                this,
-                ModeratorReportDetailActivity.class
-        );
+        boolean filtered = status != null || limit > 0 || !ALL.equals(selectedCategory) || !query.isEmpty() || oldestFirst;
+        btnReset.setVisibility(filtered ? View.VISIBLE : View.GONE);
+        tvResultCount.setText(getString(R.string.filter_result_count, shown.size(), allReports.size()));
+        layoutEmpty.setVisibility(shown.isEmpty() && progress.getVisibility() != View.VISIBLE ? View.VISIBLE : View.GONE);
+    }
 
-        intent.putExtra(
-                "reportId",
-                report.id
-        );
-
-        startActivity(intent);
+    /** Minuscules sans accents pour une recherche tolérante. */
+    private static String normalize(String s) {
+        String n = Normalizer.normalize(s.toLowerCase(Locale.ROOT).trim(), Normalizer.Form.NFD);
+        return n.replaceAll("\\p{M}", "");
     }
 }

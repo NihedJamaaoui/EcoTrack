@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Menu latéral (résident et modérateur) : Accueil · Profil · Langue · Se déconnecter -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
     <group
@@ -11,51 +12,21 @@
             android:title="@string/accueil" />
 
         <item
-            android:id="@+id/drawer_reports"
-            android:icon="@drawable/ic_report"
-            android:title="@string/mes_signalements" />
-
-        <item
-            android:id="@+id/drawer_challenges"
-            android:icon="@drawable/ic_challenge"
-            android:title="@string/d_fis" />
-
-        <item
-            android:id="@+id/drawer_map"
-            android:icon="@drawable/ic_map"
-            android:title="@string/carte_de_recyclage" />
-
-        <item
             android:id="@+id/drawer_profile"
             android:icon="@drawable/ic_person"
             android:title="@string/mon_profil" />
 
+        <item
+            android:id="@+id/drawer_language"
+            android:icon="@drawable/ic_language"
+            android:title="@string/drawer_language" />
     </group>
 
-    <item
-        android:id="@+id/group_settings"
-        android:title="">
-
-        <menu>
-            <item
-                android:id="@+id/drawer_language"
-                android:icon="@drawable/ic_language"
-                android:title="@string/drawer_language" />
-        </menu>
-
-    </item>
-
-    <item
-        android:id="@+id/group_account"
-        android:title="">
-
-        <menu>
-            <item
-                android:id="@+id/drawer_logout"
-                android:icon="@drawable/ic_logout"
-                android:title="@string/se_d_connecter" />
-        </menu>
-
-    </item>
+    <group android:id="@+id/group_account">
+        <item
+            android:id="@+id/drawer_logout"
+            android:icon="@drawable/ic_logout"
+            android:title="@string/se_d_connecter" />
+    </group>
 
 </menu>

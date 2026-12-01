@@ -105,7 +105,7 @@ public class LoginActivity extends AppCompatActivity {
 
             showError(
                     tilEmail,
-                    "Adresse e-mail requise",
+                    getString(R.string.auth_email_required),
                     etEmail
             );
 
@@ -116,7 +116,7 @@ public class LoginActivity extends AppCompatActivity {
 
             showError(
                     tilEmail,
-                    "Adresse e-mail invalide",
+                    getString(R.string.auth_email_invalid),
                     etEmail
             );
 
@@ -127,7 +127,7 @@ public class LoginActivity extends AppCompatActivity {
 
             showError(
                     tilPassword,
-                    "Mot de passe requis",
+                    getString(R.string.auth_password_required),
                     etPassword
             );
 
@@ -187,13 +187,13 @@ public class LoginActivity extends AppCompatActivity {
 
                         String message = task.getException() != null
                                 ? task.getException().getMessage()
-                                : "Erreur de connexion";
+                                : getString(R.string.login_error);
 
                         Log.e(TAG, "Authentication failed", task.getException());
 
                         Toast.makeText(
                                 this,
-                                "Échec de connexion : " + message,
+                                getString(R.string.login_failed_prefix) + message,
                                 Toast.LENGTH_LONG
                         ).show();
 
@@ -208,7 +208,7 @@ public class LoginActivity extends AppCompatActivity {
 
                         Toast.makeText(
                                 this,
-                                "Utilisateur introuvable",
+                                getString(R.string.auth_user_not_found),
                                 Toast.LENGTH_LONG
                         ).show();
 
@@ -271,7 +271,7 @@ public class LoginActivity extends AppCompatActivity {
 
                     Toast.makeText(
                             this,
-                            "Impossible de récupérer votre profil. Vérifiez votre connexion.",
+                            getString(R.string.login_profile_fetch_error),
                             Toast.LENGTH_LONG
                     ).show();
 
@@ -311,7 +311,7 @@ public class LoginActivity extends AppCompatActivity {
 
         Toast.makeText(
                 this,
-                "Profil utilisateur introuvable. Contactez l'administrateur.",
+                getString(R.string.login_profile_missing),
                 Toast.LENGTH_LONG
         ).show();
     }
@@ -325,7 +325,7 @@ public class LoginActivity extends AppCompatActivity {
 
         Toast.makeText(
                 this,
-                "Rôle utilisateur invalide. Contactez l'administrateur.",
+                getString(R.string.auth_invalid_role),
                 Toast.LENGTH_LONG
         ).show();
     }
@@ -346,7 +346,7 @@ public class LoginActivity extends AppCompatActivity {
 
             showError(
                     tilEmail,
-                    "Entrez votre adresse e-mail",
+                    getString(R.string.login_enter_email),
                     etEmail
             );
 
@@ -357,7 +357,7 @@ public class LoginActivity extends AppCompatActivity {
 
             showError(
                     tilEmail,
-                    "Adresse e-mail invalide",
+                    getString(R.string.auth_email_invalid),
                     etEmail
             );
 
@@ -375,7 +375,7 @@ public class LoginActivity extends AppCompatActivity {
 
                         Toast.makeText(
                                 this,
-                                "E-mail de réinitialisation envoyé. Vérifiez votre boîte mail.",
+                                getString(R.string.login_reset_sent),
                                 Toast.LENGTH_LONG
                         ).show();
 
@@ -385,7 +385,7 @@ public class LoginActivity extends AppCompatActivity {
 
                         Toast.makeText(
                                 this,
-                                "Impossible d'envoyer l'e-mail de réinitialisation.",
+                                getString(R.string.login_reset_error),
                                 Toast.LENGTH_LONG
                         ).show();
                     }

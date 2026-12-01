@@ -118,37 +118,37 @@ public class SignupActivity extends AppCompatActivity {
 
         if (TextUtils.isEmpty(name)) {
 
-            showError(tilName, "Nom complet requis", etName);
+            showError(tilName, getString(R.string.su_name_required), etName);
             return;
         }
 
         if (name.length() < 2) {
 
-            showError(tilName, "Le nom doit contenir au moins 2 caractères", etName);
+            showError(tilName, getString(R.string.su_name_short), etName);
             return;
         }
 
         if (TextUtils.isEmpty(email)) {
 
-            showError(tilEmail, "Adresse e-mail requise", etEmail);
+            showError(tilEmail, getString(R.string.auth_email_required), etEmail);
             return;
         }
 
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
 
-            showError(tilEmail, "Adresse e-mail invalide", etEmail);
+            showError(tilEmail, getString(R.string.auth_email_invalid), etEmail);
             return;
         }
 
         if (TextUtils.isEmpty(password)) {
 
-            showError(tilPassword, "Mot de passe requis", etPassword);
+            showError(tilPassword, getString(R.string.auth_password_required), etPassword);
             return;
         }
 
         if (password.length() < 6) {
 
-            showError(tilPassword, "Minimum 6 caractères", etPassword);
+            showError(tilPassword, getString(R.string.su_password_short), etPassword);
             return;
         }
 
@@ -156,7 +156,7 @@ public class SignupActivity extends AppCompatActivity {
 
             showError(
                     tilConfirmPassword,
-                    "Veuillez confirmer votre mot de passe",
+                    getString(R.string.su_confirm_password),
                     etConfirmPassword
             );
             return;
@@ -166,7 +166,7 @@ public class SignupActivity extends AppCompatActivity {
 
             showError(
                     tilConfirmPassword,
-                    "Les mots de passe ne correspondent pas",
+                    getString(R.string.su_password_mismatch),
                     etConfirmPassword
             );
             return;
@@ -228,11 +228,11 @@ public class SignupActivity extends AppCompatActivity {
 
                         String message = task.getException() != null
                                 ? task.getException().getMessage()
-                                : "Erreur inconnue";
+                                : getString(R.string.error_unknown);
 
                         Toast.makeText(
                                 this,
-                                "Échec de l'inscription : " + message,
+                                getString(R.string.su_failed_prefix) + message,
                                 Toast.LENGTH_LONG
                         ).show();
 
@@ -247,7 +247,7 @@ public class SignupActivity extends AppCompatActivity {
 
                         Toast.makeText(
                                 this,
-                                "Utilisateur Firebase introuvable",
+                                getString(R.string.auth_user_not_found),
                                 Toast.LENGTH_LONG
                         ).show();
 
@@ -280,7 +280,7 @@ public class SignupActivity extends AppCompatActivity {
 
                         rollbackAccount(
                                 user,
-                                "Impossible de mettre à jour le profil Firebase"
+                                getString(R.string.su_profile_update_error)
                         );
 
                         return;
@@ -324,7 +324,7 @@ public class SignupActivity extends AppCompatActivity {
 
                     Toast.makeText(
                             this,
-                            "Compte créé avec succès ! 🌱",
+                            getString(R.string.su_created),
                             Toast.LENGTH_LONG
                     ).show();
 
@@ -355,7 +355,7 @@ public class SignupActivity extends AppCompatActivity {
 
                     rollbackAccount(
                             user,
-                            "Erreur lors de la création du profil : "
+                            getString(R.string.su_profile_create_error)
                                     + e.getMessage()
                     );
                 });
@@ -388,9 +388,7 @@ public class SignupActivity extends AppCompatActivity {
 
                 Toast.makeText(
                         this,
-                        "Le compte Auth existe encore. "
-                                + "Vérifiez votre connexion et contactez "
-                                + "l'administrateur si nécessaire.",
+                        getString(R.string.su_auth_still_exists),
                         Toast.LENGTH_LONG
                 ).show();
             }

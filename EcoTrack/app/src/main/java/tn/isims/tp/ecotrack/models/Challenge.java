@@ -1,9 +1,14 @@
 package tn.isims.tp.ecotrack.models;
 
+import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.Exclude;
-import com.google.firebase.firestore.ServerTimestamp;
+
 import java.util.Date;
 
+/**
+ * Défi communautaire.
+ * Créé par un modérateur (CreateChallengeActivity) et affiché aux résidents.
+ */
 public class Challenge {
     public String id;
     public String title;
@@ -14,9 +19,18 @@ public class Challenge {
     public int targetCount;        // nombre d'actions attendues
     public String badgeId;         // badge accordé à la fin (optionnel)
     public String icon;            // ex: "recycle", "tree", "bike"
-    @ServerTimestamp
+
+    // Ajouts : informations affichées aux résidents
+    public String imageUrl;        // image de couverture (Cloudinary)
+    public String location;        // lieu du défi (texte libre : quartier, parc, plage…)
+    public Double latitude;        // position optionnelle
+    public Double longitude;
+    public String createdBy;       // uid du modérateur
+    public String createdByName;
+    public Timestamp createdAt;
+
+    // Période du défi (null = pas de limite)
     public Date startDate;
-    @ServerTimestamp
     public Date endDate;
 
     public Challenge() {}
@@ -27,5 +41,15 @@ public class Challenge {
         if (startDate != null && startDate.getTime() > now) return false;
         if (endDate != null && endDate.getTime() < now) return false;
         return true;
+    }
+
+    @Exclude
+    public boolean isUpcoming() {
+        return startDate != null && startDate.getTime() > System.currentTimeMillis();
+    }
+
+    @Exclude
+    public boolean isFinished() {
+        return endDate != null && endDate.getTime() < System.currentTimeMillis();
     }
 }

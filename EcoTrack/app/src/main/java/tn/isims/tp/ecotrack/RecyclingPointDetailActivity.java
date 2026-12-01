@@ -54,7 +54,7 @@ public class RecyclingPointDetailActivity extends AppCompatActivity {
 
         if (pointId == null || pointId.trim().isEmpty()) {
             Toast.makeText(this,
-                    "Identifiant du point invalide",
+                    getString(R.string.rp_invalid_id),
                     Toast.LENGTH_SHORT).show();
             finish();
             return;
@@ -68,7 +68,7 @@ public class RecyclingPointDetailActivity extends AppCompatActivity {
 
                     if (!doc.exists()) {
                         Toast.makeText(this,
-                                "Point de recyclage introuvable",
+                                getString(R.string.rp_not_found),
                                 Toast.LENGTH_SHORT).show();
                         finish();
                         return;
@@ -78,7 +78,7 @@ public class RecyclingPointDetailActivity extends AppCompatActivity {
 
                     if (recyclingPoint == null) {
                         Toast.makeText(this,
-                                "Impossible de charger les informations",
+                                getString(R.string.rp_load_error),
                                 Toast.LENGTH_SHORT).show();
                         finish();
                         return;
@@ -88,7 +88,7 @@ public class RecyclingPointDetailActivity extends AppCompatActivity {
                 })
                 .addOnFailureListener(e -> {
                     Toast.makeText(this,
-                            "Erreur : " + e.getMessage(),
+                            getString(R.string.common_error_prefix) + e.getMessage(),
                             Toast.LENGTH_LONG).show();
                 });
     }
@@ -98,21 +98,21 @@ public class RecyclingPointDetailActivity extends AppCompatActivity {
         tvName.setText(
                 recyclingPoint.name != null
                         ? recyclingPoint.name
-                        : "Point de recyclage"
+                        : getString(R.string.rp_default_name)
         );
 
         tvAddress.setText(
                 recyclingPoint.address != null
                         && !recyclingPoint.address.trim().isEmpty()
                         ? recyclingPoint.address
-                        : "Adresse non renseignée"
+                        : getString(R.string.rp_no_address)
         );
 
         tvHours.setText(
                 recyclingPoint.hours != null
                         && !recyclingPoint.hours.trim().isEmpty()
                         ? recyclingPoint.hours
-                        : "Horaires non renseignés"
+                        : getString(R.string.rp_no_hours)
         );
 
         if (recyclingPoint.materials != null
@@ -126,7 +126,7 @@ public class RecyclingPointDetailActivity extends AppCompatActivity {
             );
 
         } else {
-            tvMaterials.setText("Aucune matière renseignée");
+            tvMaterials.setText(getString(R.string.rp_no_materials));
         }
 
         btnItinerary.setEnabled(recyclingPoint.location != null);
@@ -136,7 +136,7 @@ public class RecyclingPointDetailActivity extends AppCompatActivity {
 
         if (recyclingPoint == null || recyclingPoint.location == null) {
             Toast.makeText(this,
-                    "Position inconnue",
+                    getString(R.string.rp_unknown_position),
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -146,7 +146,7 @@ public class RecyclingPointDetailActivity extends AppCompatActivity {
 
         String pointName = recyclingPoint.name != null
                 ? recyclingPoint.name
-                : "Point de recyclage";
+                : getString(R.string.rp_default_name);
 
         // Try Google Maps first
         Uri googleMapsUri = Uri.parse(

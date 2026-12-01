@@ -1,285 +1,255 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Modérateur : file des signalements (recherche + filtres statut / date / catégorie + tri) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@color/mod_background">
+    android:background="@color/surface_background"
+    android:orientation="vertical">
 
-    <!-- HEADER -->
+    <!-- EN-TÊTE -->
+    <LinearLayout
+        android:id="@+id/reportsHeader"
+        style="@style/EcoHeader"
+        android:paddingBottom="18dp">
+
+        <TextView
+            style="@style/EcoHeaderKicker"
+            android:text="@string/mod_header_kicker" />
+
+        <TextView
+            style="@style/EcoHeaderTitle"
+            android:layout_marginTop="6dp"
+            android:text="@string/mod_reports_title" />
+
+        <TextView
+            android:id="@+id/tvReportsSubtitle"
+            style="@style/EcoHeaderSubtitle"
+            android:text="@string/mod_reports_subtitle_loading" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_search_box"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="6dp">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_search"
+                app:tint="@color/text_secondary" />
+
+            <EditText
+                android:id="@+id/etReportSearch"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:hint="@string/mod_reports_search_hint"
+                android:imeOptions="actionSearch"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:maxLines="1"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_secondary"
+                android:textSize="14sp" />
+
+            <ImageButton
+                android:id="@+id/btnClearSearch"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/action_clear"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_close"
+                android:visibility="gone"
+                app:tint="@color/text_secondary" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- FILTRES -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"
-        android:paddingTop="18dp"
-        android:paddingBottom="10dp">
+        android:paddingTop="10dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="GESTION COMMUNAUTAIRE"
-            android:textColor="@color/mod_green"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.14"/>
-
-        <TextView
-            android:id="@+id/tvReportsTitle"
+        <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Signalements"
-            android:textColor="@color/mod_text"
-            android:textSize="27sp"
-            android:textStyle="bold"
-            android:layout_marginTop="4dp"/>
+            android:scrollbars="none">
 
-        <TextView
-            android:id="@+id/tvReportsSubtitle"
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                app:chipSpacingHorizontal="8dp"
+                app:selectionRequired="true"
+                app:singleLine="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipStatusAll"
+                    style="@style/EcoChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="@string/mod_filter_all" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipStatusNew"
+                    style="@style/EcoChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mod_stat_new_label" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipStatusReview"
+                    style="@style/EcoChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/st_en_examen" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipStatusProgress"
+                    style="@style/EcoChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/st_en_cours" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipStatusResolved"
+                    style="@style/EcoChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mod_stat_resolved_label" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipStatusRefused"
+                    style="@style/EcoChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mod_stat_refused_label" />
+            </com.google.android.material.chip.ChipGroup>
+        </HorizontalScrollView>
+
+        <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Suivez et gérez les signalements de la communauté"
-            android:textColor="@color/mod_muted"
-            android:textSize="12sp"
-            android:layout_marginTop="3dp"/>
+            android:scrollbars="none">
 
-        <TextView
-            android:id="@+id/tvResultCount"
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupDate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                app:chipSpacingHorizontal="8dp"
+                app:selectionRequired="true"
+                app:singleLine="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipDateAll"
+                    style="@style/EcoChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="@string/filter_date_all" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipDateToday"
+                    style="@style/EcoChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mod_filter_today" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipDate7"
+                    style="@style/EcoChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filter_date_7" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipDate30"
+                    style="@style/EcoChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filter_date_30" />
+            </com.google.android.material.chip.ChipGroup>
+        </HorizontalScrollView>
+
+        <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="0 signalement"
-            android:textColor="@color/mod_green"
-            android:textStyle="bold"
-            android:textSize="12sp"
-            android:layout_marginTop="10dp"/>
-    </LinearLayout>
+            android:scrollbars="none">
 
-    <!-- SEARCH -->
-    <com.google.android.material.card.MaterialCardView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="0dp"
-        app:strokeWidth="1dp"
-        app:strokeColor="@color/mod_border"
-        app:cardBackgroundColor="@color/mod_card">
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:boxBackgroundMode="none"
-            app:startIconDrawable="@android:drawable/ic_menu_search"
-            app:endIconMode="clear_text"
-            android:hint="Rechercher un signalement…">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etReportSearch"
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:singleLine="true"
-                android:inputType="text"
-                android:textSize="13sp"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"/>
-        </com.google.android.material.textfield.TextInputLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-    <!-- FILTER CARD -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/cardFilters"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginTop="10dp"
-        app:cardCornerRadius="18dp"
-        app:cardElevation="0dp"
-        app:strokeWidth="1dp"
-        app:strokeColor="@color/mod_border"
-        app:cardBackgroundColor="@color/mod_card">
+            <!-- Catégories : créées à partir des signalements -->
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupCategory"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                app:chipSpacingHorizontal="8dp"
+                app:selectionRequired="true"
+                app:singleLine="true"
+                app:singleSelection="true" />
+        </HorizontalScrollView>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="11dp">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="8dp">
 
-            <!-- FILTER HEADER -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="wrap_content"
-                    android:text="Filtres"
-                    android:textColor="@color/mod_text"
-                    android:textStyle="bold"
-                    android:textSize="14sp"/>
-
-                <TextView
-                    android:id="@+id/btnResetFilters"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Réinitialiser"
-                    android:textColor="@color/mod_green"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:padding="6dp"/>
-            </LinearLayout>
-
-            <!-- ROW 1 -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="7dp">
-
-                <!-- STATUS -->
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tilStatus"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="5dp"
-                    app:boxBackgroundMode="outline"
-                    app:boxCornerRadiusTopStart="10dp"
-                    app:boxCornerRadiusTopEnd="10dp"
-                    app:boxCornerRadiusBottomStart="10dp"
-                    app:boxCornerRadiusBottomEnd="10dp"
-                    app:endIconMode="dropdown_menu">
-
-                    <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                        android:id="@+id/spStatus"
-                        android:layout_width="match_parent"
-                        android:layout_height="46dp"
-                        android:inputType="none"
-                        android:focusable="false"
-                        android:paddingStart="9dp"
-                        android:paddingEnd="6dp"
-                        android:text="Tous les statuts"
-                        android:textSize="11sp"/>
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <!-- CATEGORY -->
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tilCategory"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    app:boxBackgroundMode="outline"
-                    app:boxCornerRadiusTopStart="10dp"
-                    app:boxCornerRadiusTopEnd="10dp"
-                    app:boxCornerRadiusBottomStart="10dp"
-                    app:boxCornerRadiusBottomEnd="10dp"
-                    app:endIconMode="dropdown_menu">
-
-                    <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                        android:id="@+id/spCategory"
-                        android:layout_width="match_parent"
-                        android:layout_height="46dp"
-                        android:inputType="none"
-                        android:focusable="false"
-                        android:paddingStart="9dp"
-                        android:paddingEnd="6dp"
-                        android:text="Toutes catégories"
-                        android:textSize="11sp"/>
-                </com.google.android.material.textfield.TextInputLayout>
-            </LinearLayout>
-
-            <!-- ROW 2 -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="7dp">
-
-                <!-- DATE -->
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tilDate"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="5dp"
-                    app:boxBackgroundMode="outline"
-                    app:boxCornerRadiusTopStart="10dp"
-                    app:boxCornerRadiusTopEnd="10dp"
-                    app:boxCornerRadiusBottomStart="10dp"
-                    app:boxCornerRadiusBottomEnd="10dp"
-                    app:endIconMode="dropdown_menu">
-
-                    <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                        android:id="@+id/spDate"
-                        android:layout_width="match_parent"
-                        android:layout_height="46dp"
-                        android:inputType="none"
-                        android:focusable="false"
-                        android:paddingStart="9dp"
-                        android:paddingEnd="6dp"
-                        android:text="Toutes les dates"
-                        android:textSize="11sp"/>
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <!-- SORT -->
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tilSort"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    app:boxBackgroundMode="outline"
-                    app:boxCornerRadiusTopStart="10dp"
-                    app:boxCornerRadiusTopEnd="10dp"
-                    app:boxCornerRadiusBottomStart="10dp"
-                    app:boxCornerRadiusBottomEnd="10dp"
-                    app:endIconMode="dropdown_menu">
-
-                    <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                        android:id="@+id/spSort"
-                        android:layout_width="match_parent"
-                        android:layout_height="46dp"
-                        android:inputType="none"
-                        android:focusable="false"
-                        android:paddingStart="9dp"
-                        android:paddingEnd="6dp"
-                        android:text="Plus récents"
-                        android:textSize="11sp"/>
-                </com.google.android.material.textfield.TextInputLayout>
-            </LinearLayout>
-
-            <!-- ACTIVE FILTERS -->
             <TextView
-                android:id="@+id/tvActiveFilters"
-                android:layout_width="match_parent"
+                android:id="@+id/tvResultCount"
+                style="@style/EcoText.Caption"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="Tous les signalements • Plus récents"
-                android:textColor="@color/mod_muted"
-                android:textSize="10sp"
-                android:layout_marginTop="7dp"/>
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
+                android:layout_weight="1" />
 
-    <!-- REPORT LIST -->
-    <FrameLayout
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSort"
+                style="@style/EcoButton.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/mod_sort_recent"
+                app:icon="@drawable/ic_sort"
+                app:iconSize="16dp"
+                app:iconTint="@color/green_primary" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnResetFilters"
+                style="@style/EcoButton.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/filter_reset"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- LISTE -->
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/swipeReports"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_marginTop="10dp">
+        android:layout_weight="1">
 
-        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-            android:id="@+id/swipeReports"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
@@ -287,63 +257,69 @@
                 android:id="@+id/rvModeratorReports"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:clipToPadding="false"
                 android:paddingStart="16dp"
+                android:paddingTop="4dp"
                 android:paddingEnd="16dp"
-                android:paddingBottom="16dp"
-                android:clipToPadding="false"/>
-        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+                android:paddingBottom="20dp" />
 
-        <!-- LOADING -->
-        <ProgressBar
-            android:id="@+id/progressReports"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"/>
-
-        <!-- EMPTY STATE -->
-        <LinearLayout
-            android:id="@+id/layoutReportsEmpty"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:visibility="gone"
-            android:padding="24dp">
-
-            <ImageView
-                android:layout_width="60dp"
-                android:layout_height="60dp"
-                android:src="@android:drawable/ic_menu_search"
-                app:tint="@color/mod_muted"/>
-
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:id="@+id/layoutReportsEmpty"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Aucun signalement trouvé"
-                android:textColor="@color/mod_text"
-                android:textSize="17sp"
-                android:textStyle="bold"
-                android:layout_marginTop="12dp"/>
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="28dp"
+                android:visibility="gone">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Modifiez vos filtres ou votre recherche."
-                android:textColor="@color/mod_muted"
-                android:textSize="13sp"
-                android:layout_marginTop="5dp"/>
-        </LinearLayout>
-    </FrameLayout>
+                <FrameLayout
+                    android:layout_width="84dp"
+                    android:layout_height="84dp"
+                    android:background="@drawable/bg_empty_circle">
 
-    <!-- BOTTOM NAVIGATION -->
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:importantForAccessibility="no"
+                        android:padding="24dp"
+                        android:src="@drawable/ic_report"
+                        app:tint="@color/green_primary" />
+                </FrameLayout>
+
+                <TextView
+                    style="@style/EcoText.Section"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/filter_empty_title" />
+
+                <TextView
+                    style="@style/EcoText.Caption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="@string/filter_empty_message" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/progressReports"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="center"
+                android:indeterminateTint="@color/green_primary" />
+        </FrameLayout>
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNavigation"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/mod_card"
-        app:itemIconTint="@color/mod_nav_color"
-        app:itemTextColor="@color/mod_nav_color"
+        android:background="@color/white"
+        app:elevation="10dp"
+        app:itemIconTint="@color/bottom_nav_selector"
+        app:itemTextColor="@color/bottom_nav_selector"
         app:labelVisibilityMode="labeled"
-        app:menu="@menu/menu_moderator_navigation"/>
-
+        app:menu="@menu/menu_moderator_navigation" />
 </LinearLayout>

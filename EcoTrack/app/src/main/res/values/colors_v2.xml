@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Statut "Refusé" -->
+    <color name="status_refused">#C0392B</color>
+    <color name="status_refused_bg">#FDECEA</color>
+    <!-- Divers -->
+    <color name="mod_feedback_unread">#E8A317</color>
+</resources>

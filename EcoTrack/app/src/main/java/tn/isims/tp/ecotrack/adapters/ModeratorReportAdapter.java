@@ -175,66 +175,14 @@ public class ModeratorReportAdapter
 
         String status = normalizeStatus(report.status);
 
-        holder.tvStatus.setText(
-                report.getStatusLabel().toUpperCase(Locale.FRENCH)
-        );
-
-        // -----------------------------------------------------
-        // STATUS BACKGROUND + TEXT + INDICATOR COLOR
-        // -----------------------------------------------------
-
-        int statusColor;
-
-        switch (status) {
-
-            case "EN_EXAMEN":
-
-                holder.tvStatus.setBackgroundResource(
-                        R.drawable.bg_status_en_examen
-                );
-
-                statusColor = ContextCompat.getColor(
-                        holder.itemView.getContext(),
-                        R.color.status_review
-                );
-                break;
-
-            case "EN_COURS":
-
-                holder.tvStatus.setBackgroundResource(
-                        R.drawable.bg_status_en_cours
-                );
-
-                statusColor = ContextCompat.getColor(
-                        holder.itemView.getContext(),
-                        R.color.status_progress
-                );
-                break;
-
-            case "RESOLU":
-
-                holder.tvStatus.setBackgroundResource(
-                        R.drawable.bg_status_resolu
-                );
-
-                statusColor = ContextCompat.getColor(
-                        holder.itemView.getContext(),
-                        R.color.status_resolved
-                );
-                break;
-
-            default: // SOUMIS
-
-                holder.tvStatus.setBackgroundResource(
-                        R.drawable.bg_status_soumis
-                );
-
-                statusColor = ContextCompat.getColor(
-                        holder.itemView.getContext(),
-                        R.color.status_submitted
-                );
-                break;
-        }
+        // Libellés / couleurs communs au résident et au modérateur (inclut « Refusé »)
+        android.content.Context statusCtx = holder.itemView.getContext();
+        holder.tvStatus.setText(tn.isims.tp.ecotrack.utils.StatusUtils
+                .moderatorLabel(statusCtx, status).toUpperCase(Locale.getDefault()));
+        holder.tvStatus.setBackgroundResource(
+                tn.isims.tp.ecotrack.utils.StatusUtils.backgroundRes(status));
+        int statusColor = ContextCompat.getColor(statusCtx,
+                tn.isims.tp.ecotrack.utils.StatusUtils.colorRes(status));
 
         // Badge text color
         holder.tvStatus.setTextColor(statusColor);
@@ -619,6 +567,12 @@ public class ModeratorReportAdapter
             case "RESOLUS":
             case "RÉSOLUS":
                 return "RESOLU";
+
+            case "REFUSE":
+            case "REFUSÉ":
+            case "REFUSES":
+            case "REFUSÉS":
+                return "REFUSE";
 
             default:
                 return value;

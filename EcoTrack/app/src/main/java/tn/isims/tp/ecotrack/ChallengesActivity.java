@@ -96,11 +96,10 @@ public class ChallengesActivity extends AppCompatActivity {
 
         swipeRefresh.setOnRefreshListener(this::loadData);
 
-        // Wait for seeding before the first load.
-        seedChallengesIfEmpty(() -> {
-            initialLoadPending = false;
-            loadData();
-        });
+        // Les défis sont créés par le modérateur (les règles Firestore interdisent
+        // l'écriture par un résident) : plus d'initialisation automatique ici.
+        initialLoadPending = false;
+        loadData();
     }
 
     @Override
@@ -144,6 +143,16 @@ public class ChallengesActivity extends AppCompatActivity {
                         challenges.add(challenge);
                     }
 
+                    // En cours d'abord, puis à venir, puis terminés ; les plus récents en premier
+                    challenges.sort((a, b) -> {
+                        int ra = a.isFinished() ? 2 : (a.isUpcoming() ? 1 : 0);
+                        int rb = b.isFinished() ? 2 : (b.isUpcoming() ? 1 : 0);
+                        if (ra != rb) return Integer.compare(ra, rb);
+                        long ca = a.createdAt != null ? a.createdAt.toDate().getTime() : 0L;
+                        long cb = b.createdAt != null ? b.createdAt.toDate().getTime() : 0L;
+                        return Long.compare(cb, ca);
+                    });
+
                     loadMyEntries(uid);
                 })
                 .addOnFailureListener(e -> {
@@ -154,7 +163,7 @@ public class ChallengesActivity extends AppCompatActivity {
 
                     Toast.makeText(
                             this,
-                            "Erreur de chargement des défis",
+                            getString(R.string.challenges_load_error),
                             Toast.LENGTH_SHORT
                     ).show();
 
@@ -164,28 +173,31 @@ public class ChallengesActivity extends AppCompatActivity {
 
     private void loadMyEntries(String uid) {
 
+        // Toutes les inscriptions : nombre de participants par défi + ma progression
         db.collection("challengeEntries")
-                .whereEqualTo("userId", uid)
                 .get()
                 .addOnSuccessListener(query -> {
 
                     entriesMap.clear();
+                    java.util.Map<String, Integer> participants = new java.util.HashMap<>();
 
                     for (QueryDocumentSnapshot doc : query) {
+
+                        String challengeId = doc.getString("challengeId");
+                        if (challengeId == null) continue;
+                        Integer n = participants.get(challengeId);
+                        participants.put(challengeId, n == null ? 1 : n + 1);
+
+                        if (!uid.equals(doc.getString("userId"))) continue;
 
                         ChallengeEntry entry =
                                 doc.toObject(ChallengeEntry.class);
 
                         entry.id = doc.getId();
-
-                        if (entry.challengeId != null) {
-                            entriesMap.put(
-                                    entry.challengeId,
-                                    entry
-                            );
-                        }
+                        entriesMap.put(challengeId, entry);
                     }
 
+                    adapter.setParticipants(participants);
                     adapter.notifyDataSetChanged();
 
                     stopLoading();
@@ -199,7 +211,7 @@ public class ChallengesActivity extends AppCompatActivity {
 
                     Toast.makeText(
                             this,
-                            "Impossible de charger votre progression",
+                            getString(R.string.challenges_progress_error),
                             Toast.LENGTH_SHORT
                     ).show();
 
@@ -307,7 +319,7 @@ public class ChallengesActivity extends AppCompatActivity {
 
                                 Toast.makeText(
                                         this,
-                                        "Impossible d'initialiser les défis",
+                                        getString(R.string.challenges_load_error),
                                         Toast.LENGTH_SHORT
                                 ).show();
 

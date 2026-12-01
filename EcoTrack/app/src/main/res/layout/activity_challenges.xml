@@ -25,7 +25,7 @@
             android:padding="10dp"
             android:background="@drawable/bg_report_back"
             android:src="@drawable/ic_arrow_back"
-            android:contentDescription="Retour"
+            android:contentDescription="@string/action_back"
             android:clickable="true"
             android:focusable="true"
             app:tint="@color/white" />
@@ -44,7 +44,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="5dp"
             android:text="@string/agissez_ensemble_pour_prot_ger_notre_plan_te"
-            android:textColor="#D9FBE7"
+            android:textColor="@color/green_light"
             android:textSize="13sp" />
 
     </LinearLayout>

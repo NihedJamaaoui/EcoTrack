@@ -1,9 +1,9 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#F5FAF6"/>
+    <solid android:color="@color/mod_background"/>
     <corners android:radius="17dp"/>
     <stroke
         android:width="1dp"
-        android:color="#A8D8B8"
+        android:color="@color/mod_border"
         android:dashWidth="6dp"
         android:dashGap="4dp"/>
 </shape>

@@ -38,10 +38,11 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Écran de démarrage : PREMIER écran au lancement (il redirige ensuite selon la session / le rôle) -->
         <activity
-            android:name=".LoginActivity"
+            android:name=".SplashActivity"
             android:exported="true"
-            android:windowSoftInputMode="adjustResize">
+            android:theme="@style/Theme.EcoTrack">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -49,6 +50,10 @@
             </intent-filter>
 
         </activity>
+        <activity
+            android:name=".LoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity
           android:name=".ModeratorDashboardActivity"
           android:exported="false"
@@ -64,6 +69,13 @@
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".moderator.ModeratorAnalyticsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".moderator.ModeratorChallengesActivity"
+            android:exported="false" />
+        <activity
+            android:name=".moderator.CreateChallengeActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity

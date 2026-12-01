@@ -37,7 +37,7 @@
                     android:background="@drawable/bg_back_circle"
                     android:padding="10dp"
                     android:src="@drawable/ic_arrow_back"
-                    android:contentDescription="Retour"
+                    android:contentDescription="@string/action_back"
                     app:tint="@color/white" />
 
                 <TextView
@@ -90,7 +90,7 @@
             app:cardBackgroundColor="@color/white"
             app:cardCornerRadius="22dp"
             app:cardElevation="5dp"
-            app:strokeColor="#E8F2EA"
+            app:strokeColor="@color/mod_border"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -98,6 +98,26 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:padding="20dp">
+
+                <!-- Image de couverture -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardDetailCover"
+                    android:layout_width="match_parent"
+                    android:layout_height="190dp"
+                    android:layout_marginBottom="16dp"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="@color/green_light"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <ImageView
+                        android:id="@+id/ivDetailCover"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@null"
+                        android:scaleType="centerCrop" />
+                </com.google.android.material.card.MaterialCardView>
 
                 <!-- Title and reward -->
                 <TextView
@@ -128,7 +148,96 @@
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:layout_marginTop="20dp"
-                    android:background="#EAF0EB" />
+                    android:background="@color/mod_border" />
+
+                <!-- État, période, lieu, participants -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_challenge_info"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:id="@+id/tvDetailState"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingStart="10dp"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="10dp"
+                        android:paddingBottom="4dp"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvDetailPeriod"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:drawablePadding="10dp"
+                        android:gravity="center_vertical"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        app:drawableStartCompat="@drawable/ic_calendar"
+                        app:drawableTint="@color/green_primary" />
+
+                    <TextView
+                        android:id="@+id/tvDetailLocation"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:drawablePadding="10dp"
+                        android:gravity="center_vertical"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        android:visibility="gone"
+                        app:drawableStartCompat="@drawable/ic_location_pin"
+                        app:drawableTint="@color/green_primary" />
+
+                    <TextView
+                        android:id="@+id/tvDetailParticipants"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:drawablePadding="10dp"
+                        android:gravity="center_vertical"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        android:visibility="gone"
+                        app:drawableStartCompat="@drawable/ic_people"
+                        app:drawableTint="@color/green_primary" />
+
+                    <TextView
+                        android:id="@+id/tvDetailCreator"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:drawablePadding="10dp"
+                        android:gravity="center_vertical"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        android:visibility="gone"
+                        app:drawableStartCompat="@drawable/ic_person"
+                        app:drawableTint="@color/green_primary" />
+                </LinearLayout>
+
+                <!-- Message affiché au modérateur (il ne peut pas participer) -->
+                <TextView
+                    android:id="@+id/tvModeratorNotice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_status_en_cours"
+                    android:drawablePadding="10dp"
+                    android:gravity="center_vertical"
+                    android:padding="12dp"
+                    android:text="@string/challenge_moderator_notice"
+                    android:textColor="@color/status_progress"
+                    android:textSize="12sp"
+                    android:visibility="gone"
+                    app:drawableStartCompat="@drawable/ic_info"
+                    app:drawableTint="@color/status_progress" />
 
                 <!-- Description -->
                 <TextView
@@ -280,7 +389,7 @@
                         android:layout_marginTop="12dp"
                         android:max="100"
                         app:indicatorColor="@color/green_primary"
-                        app:trackColor="#DCEFE1"
+                        app:trackColor="@color/mod_border"
                         app:trackCornerRadius="8dp"
                         app:trackThickness="10dp" />
 

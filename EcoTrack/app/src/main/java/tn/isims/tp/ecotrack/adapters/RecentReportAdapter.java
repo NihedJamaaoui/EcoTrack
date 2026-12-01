@@ -1,15 +1,20 @@
 package tn.isims.tp.ecotrack.adapters;
 
+import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.List;
+
 import tn.isims.tp.ecotrack.R;
 import tn.isims.tp.ecotrack.models.Report;
+import tn.isims.tp.ecotrack.utils.StatusUtils;
 
 public class RecentReportAdapter extends RecyclerView.Adapter<RecentReportAdapter.VH> {
 
@@ -34,19 +39,25 @@ public class RecentReportAdapter extends RecyclerView.Adapter<RecentReportAdapte
     @Override
     public void onBindViewHolder(@NonNull VH h, int position) {
         Report r = items.get(position);
-        h.tvCategory.setText(r.category != null ? r.category : "Signalement");
-        h.tvDescription.setText(r.description != null ? r.description : "");
-        h.tvStatus.setText(r.getStatusLabel());
+        Context ctx = h.itemView.getContext();
 
-        int color;
-        switch (r.status != null ? r.status : "SOUMIS") {
-            case "EN_EXAMEN": color = 0xFFFFA000; break;
-            case "EN_COURS": color = 0xFF1976D2; break;
-            case "RESOLU": color = 0xFF2E7D32; break;
-            default: color = 0xFF757575; break;
+        h.tvCategory.setText(r.category != null ? r.category : ctx.getString(R.string.report_default_title));
+
+        // Si le modérateur a envoyé un retour non lu, on le signale directement dans la carte
+        if (r.hasUnreadFeedback()) {
+            h.tvDescription.setText(ctx.getString(R.string.feedback_new_badge));
+            h.tvDescription.setTextColor(ContextCompat.getColor(ctx, R.color.green_primary));
+        } else {
+            h.tvDescription.setText(r.description != null ? r.description : "");
+            h.tvDescription.setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary));
         }
+
+        h.tvStatus.setText(StatusUtils.label(ctx, r.status));
+        int color = ContextCompat.getColor(ctx, StatusUtils.colorRes(r.status));
         h.statusIndicator.setBackgroundColor(color);
-        h.tvStatus.getBackground().setTint(color);
+        if (h.tvStatus.getBackground() != null) {
+            h.tvStatus.getBackground().mutate().setTint(color);
+        }
 
         h.itemView.setOnClickListener(v -> {
             if (listener != null) listener.onClick(r);

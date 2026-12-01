@@ -43,26 +43,26 @@ public class TrendChartView extends View {
 
     // Configuration visuelle du graphique.
     private void init() {
-        linePaint.setColor(Color.parseColor("#236B45"));
+        linePaint.setColor(Color.parseColor("#219653"));
         linePaint.setStrokeWidth(4f);
         linePaint.setStyle(Paint.Style.STROKE);
         linePaint.setStrokeCap(Paint.Cap.ROUND);
         linePaint.setStrokeJoin(Paint.Join.ROUND);
 
-        gridPaint.setColor(Color.parseColor("#E3EAE5"));
+        gridPaint.setColor(Color.parseColor("#E6EEE8"));
         gridPaint.setStrokeWidth(1f);
 
-        pointPaint.setColor(Color.parseColor("#236B45"));
+        pointPaint.setColor(Color.parseColor("#219653"));
         pointPaint.setStyle(Paint.Style.FILL);
 
-        textPaint.setColor(Color.parseColor("#718078"));
-        textPaint.setTextSize(22f);
+        textPaint.setColor(Color.parseColor("#78857C"));
+        textPaint.setTextSize(11f * getResources().getDisplayMetrics().scaledDensity);
         textPaint.setTypeface(Typeface.create(
                 Typeface.DEFAULT,
                 Typeface.NORMAL
         ));
 
-        fillPaint.setColor(Color.parseColor("#1A236B45"));
+        fillPaint.setColor(Color.parseColor("#22219653"));
         fillPaint.setStyle(Paint.Style.FILL);
     }
 

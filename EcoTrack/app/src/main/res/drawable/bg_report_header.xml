@@ -3,7 +3,7 @@
         android:bottomRightRadius="28dp"/>
     <gradient
         android:angle="135"
-        android:startColor="#176B3A"
-        android:centerColor="#219653"
-        android:endColor="#35B96D"/>
+        android:startColor="@color/green_dark"
+        android:centerColor="@color/green_primary"
+        android:endColor="@color/green_accent"/>
 </shape>

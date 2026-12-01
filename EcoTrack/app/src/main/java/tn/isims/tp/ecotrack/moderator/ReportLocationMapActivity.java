@@ -57,6 +57,7 @@ public class ReportLocationMapActivity extends AppCompatActivity {
         mapView.setMultiTouchControls(true);
 
         findViewById(R.id.btnMapBack).setOnClickListener(v -> finish());
+        tn.isims.tp.ecotrack.utils.EdgeToEdge.applyTopMargin(this, findViewById(R.id.mapHeaderCard));
 
         targetReportId = getIntent().getStringExtra("targetReportId");
         if (targetReportId != null && targetReportId.trim().isEmpty()) {
@@ -64,9 +65,9 @@ public class ReportLocationMapActivity extends AppCompatActivity {
         }
 
         if (targetReportId == null) {
-            tvMapCategory.setText("Signalements localisés");
+            tvMapCategory.setText(R.string.map_all_reports);
         } else {
-            tvMapCategory.setText("Signalement sélectionné");
+            tvMapCategory.setText(R.string.map_selected_report);
         }
 
         db = FirebaseFirestore.getInstance();
@@ -113,7 +114,7 @@ public class ReportLocationMapActivity extends AppCompatActivity {
                 .addOnFailureListener(error -> {
                     Toast.makeText(
                             this,
-                            "Impossible de charger les signalements : " + error.getMessage(),
+                            tn.isims.tp.ecotrack.utils.FirebaseErrors.message(this, error),
                             Toast.LENGTH_LONG
                     ).show();
                 });
@@ -131,7 +132,7 @@ public class ReportLocationMapActivity extends AppCompatActivity {
                     } else {
                         Toast.makeText(
                                 this,
-                                "Signalement introuvable.",
+                                getString(R.string.report_not_found),
                                 Toast.LENGTH_SHORT
                         ).show();
                     }
@@ -140,7 +141,7 @@ public class ReportLocationMapActivity extends AppCompatActivity {
                 .addOnFailureListener(error -> {
                     Toast.makeText(
                             this,
-                            "Erreur de chargement du signalement : " + error.getMessage(),
+                            tn.isims.tp.ecotrack.utils.FirebaseErrors.message(this, error),
                             Toast.LENGTH_LONG
                     ).show();
                     finishMapLoading();
@@ -174,7 +175,7 @@ public class ReportLocationMapActivity extends AppCompatActivity {
         String status = document.getString("status");
 
         if (category == null || category.trim().isEmpty()) {
-            category = "Signalement";
+            category = getString(R.string.report_default_title);
         }
         if (status == null || status.trim().isEmpty()) {
             status = "SOUMIS";
@@ -185,7 +186,7 @@ public class ReportLocationMapActivity extends AppCompatActivity {
 
         Marker marker = new Marker(mapView);
         marker.setPosition(point);
-        marker.setTitle(isTarget ? "★ Signalement sélectionné" : category);
+        marker.setTitle(isTarget ? "★ " + getString(R.string.map_selected_report) : category);
         marker.setSnippet(category + " · " + getStatusLabel(status));
         marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
 
@@ -205,14 +206,14 @@ public class ReportLocationMapActivity extends AppCompatActivity {
     private void finishMapLoading() {
 
         if (displayedCount == 0 && displayedReportIds.isEmpty()) {
-            tvMapCategory.setText("Aucun signalement localisé");
+            tvMapCategory.setText(R.string.map_no_located);
             Toast.makeText(
                     this,
-                    "Aucun signalement avec position GPS.",
+                    getString(R.string.map_no_located),
                     Toast.LENGTH_LONG
             ).show();
         } else if (targetReportId == null) {
-            tvMapCategory.setText(displayedReportIds.size() + " signalement(s) localisé(s)");
+            tvMapCategory.setText(getString(R.string.mod_map_subtitle, displayedReportIds.size()));
         }
 
         centerMap(targetPoint, firstPoint);
@@ -241,16 +242,7 @@ public class ReportLocationMapActivity extends AppCompatActivity {
 
 
     private String getStatusLabel(String status) {
-        switch (status) {
-            case "EN_EXAMEN":
-                return "En examen";
-            case "EN_COURS":
-                return "En cours";
-            case "RESOLU":
-                return "Résolu";
-            default:
-                return "Nouveau";
-        }
+        return tn.isims.tp.ecotrack.utils.StatusUtils.moderatorLabel(this, status);
     }
 
 

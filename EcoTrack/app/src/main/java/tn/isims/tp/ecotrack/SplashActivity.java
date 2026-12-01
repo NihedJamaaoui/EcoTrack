@@ -162,7 +162,7 @@ public class SplashActivity extends AppCompatActivity {
                         Log.e(TAG, "Splash: user profile does not exist");
 
                         openLogin(
-                                "Profil utilisateur introuvable. Veuillez vous reconnecter.",
+                                getString(R.string.splash_profile_missing),
                                 true
                         );
 
@@ -187,7 +187,7 @@ public class SplashActivity extends AppCompatActivity {
                         Log.e(TAG, "Splash: unknown role = " + role);
 
                         openLogin(
-                                "Rôle utilisateur invalide. Contactez l'administrateur.",
+                                getString(R.string.auth_invalid_role),
                                 true
                         );
                     }
@@ -201,7 +201,7 @@ public class SplashActivity extends AppCompatActivity {
                     Log.e(TAG, "Splash: Firestore error", error);
 
                     openLogin(
-                            "Impossible de charger votre profil. Veuillez réessayer.",
+                            getString(R.string.splash_profile_error),
                             true
                     );
                 });

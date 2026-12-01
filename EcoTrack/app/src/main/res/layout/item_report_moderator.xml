@@ -60,7 +60,7 @@
                         android:layout_weight="1"
                         android:maxLines="2"
                         android:ellipsize="end"
-                        android:text="Dépôt illégal"
+                        android:text=""
                         android:textColor="@color/mod_text"
                         android:textSize="15sp"
                         android:textStyle="bold"/>
@@ -71,7 +71,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="7dp"
-                        android:text="SOUMIS"
+                        android:text="@string/st_soumis"
                         android:textColor="@color/status_submitted"
                         android:textSize="11sp"
                         android:textStyle="bold"
@@ -88,7 +88,7 @@
                     android:layout_marginTop="4dp"
                     android:maxLines="2"
                     android:ellipsize="end"
-                    android:text="Description du signalement"
+                    android:text=""
                     android:textColor="@color/mod_muted"
                     android:textSize="13sp"
                     android:lineSpacingExtra="1dp"/>
@@ -99,7 +99,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="7dp"
-                    android:text="Date inconnue"
+                    android:text="@string/date_unavailable"
                     android:textColor="@color/mod_muted"
                     android:textSize="11sp"/>
 
@@ -114,7 +114,7 @@
                     android:paddingEnd="3dp"
                     android:paddingTop="3dp"
                     android:paddingBottom="3dp"
-                    android:text="Consulter  →"
+                    android:text="@string/action_open_arrow"
                     android:textColor="@color/mod_green"
                     android:textSize="12sp"
                     android:textStyle="bold"/>

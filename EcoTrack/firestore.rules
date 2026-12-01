@@ -1,0 +1,113 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isModerator() {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == "moderator";
+    }
+
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // ---------- UTILISATEURS ----------
+    match /users/{uid} {
+      // Tout utilisateur connecté peut lire (noms, points : communauté, analyses)
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated()
+                    && request.auth.uid == uid
+                    && request.resource.data.role == "resident";
+
+      // Le résident modifie son profil sans changer son rôle ;
+      // le modérateur peut seulement créditer des points
+      allow update: if (isAuthenticated()
+                        && request.auth.uid == uid
+                        && request.resource.data.role == resource.data.role)
+                    || (isModerator() && onlyChanges(['points']));
+
+      // Actions de défi (« Actions du mois »)
+      match /activities/{activityId} {
+        allow read, create: if isAuthenticated() && request.auth.uid == uid;
+      }
+    }
+
+    // Lecture groupée des actions de défi (page Analyses du modérateur)
+    match /{path=**}/activities/{activityId} {
+      allow read: if isModerator();
+    }
+
+    // ---------- SIGNALEMENTS ----------
+    match /reports/{id} {
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.status == "SOUMIS";
+
+      // Le modérateur change le statut ; l'auteur peut seulement marquer le retour comme « lu »
+      allow update: if isModerator()
+                    || (isAuthenticated()
+                        && resource.data.userId == request.auth.uid
+                        && onlyChanges(['unreadFeedback']))
+                    // L'auteur corrige son signalement tant qu'il n'est pas pris en charge
+                    || (isAuthenticated()
+                        && resource.data.userId == request.auth.uid
+                        && resource.data.status in ['SOUMIS', 'EN_EXAMEN']
+                        && onlyChanges(['category', 'description', 'correctionRequested',
+                                        'editedByResident', 'residentEditedAt']));
+
+      // Le modérateur supprime ; l'auteur peut supprimer s'il n'est pas en cours / résolu
+      allow delete: if isModerator()
+                    || (isAuthenticated()
+                        && resource.data.userId == request.auth.uid
+                        && resource.data.status in ['SOUMIS', 'EN_EXAMEN', 'REFUSE']);
+
+      // Retours privés : modérateur + auteur du signalement
+      match /feedback/{messageId} {
+        allow read: if isModerator()
+                    || (isAuthenticated()
+                        && get(/databases/$(database)/documents/reports/$(id)).data.userId == request.auth.uid);
+        allow create, delete: if isModerator();
+      }
+
+      // Historique des changements de statut
+      match /history/{eventId} {
+        allow read, create, delete: if isModerator();
+      }
+    }
+
+    // ---------- POINTS DE RECYCLAGE ----------
+    match /recyclingPoints/{id} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    // ---------- DÉFIS ----------
+    match /challenges/{id} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isModerator();
+    }
+
+    // ---------- INSCRIPTIONS AUX DÉFIS ----------
+    match /challengeEntries/{id} {
+      // Lecture par tous les connectés (nombre de participants affiché aux résidents)
+      allow read: if isAuthenticated();
+
+      allow create: if isAuthenticated()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.progress == 0
+                    && request.resource.data.pointsAwarded == false;
+
+      allow update: if isAuthenticated()
+                    && (resource.data.userId == request.auth.uid || isModerator());
+    }
+  }
+}

@@ -51,7 +51,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="3dp"
         android:text="@string/email_test_com"
-        android:textColor="#D9FBE7"
+        android:textColor="@color/green_light"
         android:textSize="12sp"
         android:maxLines="1"
         android:ellipsize="end" />

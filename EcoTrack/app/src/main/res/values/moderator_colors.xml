@@ -1,21 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Palette du modérateur ALIGNÉE sur celle du résident (cohérence visuelle de l'application) -->
+    <color name="mod_green">#219653</color>          <!-- = green_primary -->
+    <color name="mod_green_dark">#176B3A</color>     <!-- = green_dark -->
+    <color name="mod_green_light">#E7F5EC</color>    <!-- = green_light -->
 
-    <color name="mod_green">#236B45</color>
-    <color name="mod_green_dark">#173D2A</color>
-    <color name="mod_green_light">#E4F3E8</color>
-
-    <color name="mod_background">#F4F7F4</color>
+    <color name="mod_background">#F5F8F5</color>     <!-- = surface_background -->
     <color name="mod_card">#FFFFFF</color>
 
-    <color name="mod_text">#173D2A</color>
-    <color name="mod_muted">#718078</color>
+    <color name="mod_text">#17251C</color>           <!-- = text_primary -->
+    <color name="mod_muted">#78857C</color>          <!-- = text_secondary -->
 
-    <color name="mod_border">#E3EAE5</color>
+    <color name="mod_border">#E6EEE8</color>
 
     <color name="mod_error">#B3261E</color>
 
     <color name="mod_accent">#F4C46A</color>
     <color name="mod_placeholder">#E8ECE9</color>
 
+    <!-- Texte clair sur en-tête vert -->
+    <color name="header_subtitle">#DDF3E5</color>
+    <color name="header_chip">#33FFFFFF</color>
 </resources>

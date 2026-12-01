@@ -72,6 +72,13 @@ public class ChallengeDetailActivity extends AppCompatActivity {
     private boolean challengeLoaded = false;
     private boolean entryLoaded = false;
 
+    // Ajouts : informations du défi + mode modérateur (consultation sans participation)
+    private View cardDetailCover;
+    private ImageView ivDetailCover;
+    private TextView tvDetailState, tvDetailPeriod, tvDetailLocation, tvDetailParticipants,
+            tvDetailCreator, tvModeratorNotice;
+    private boolean isModerator = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -88,7 +95,7 @@ public class ChallengeDetailActivity extends AppCompatActivity {
         challengeId = getIntent().getStringExtra("challengeId");
 
         if (challengeId == null || challengeId.trim().isEmpty()) {
-            Toast.makeText(this, "Défi introuvable", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.cd_not_found), Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
@@ -98,8 +105,31 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
 
+        // Le modérateur peut consulter un défi mais pas y participer
+        isModerator = getIntent().getBooleanExtra("moderatorMode", false);
+        db.collection("users").document(mAuth.getCurrentUser().getUid()).get()
+                .addOnSuccessListener(doc -> {
+                    if ("moderator".equalsIgnoreCase(doc.getString("role"))) {
+                        isModerator = true;
+                        updateUiForEntry();
+                    }
+                });
+
         loadChallenge();
         loadEntry();
+        loadParticipantsCount();
+    }
+
+    /** Nombre de participants (affiché à tous : effet communautaire). */
+    private void loadParticipantsCount() {
+        db.collection("challengeEntries")
+                .whereEqualTo("challengeId", challengeId)
+                .get()
+                .addOnSuccessListener(q -> {
+                    tvDetailParticipants.setVisibility(View.VISIBLE);
+                    tvDetailParticipants.setText(getString(R.string.challenge_participants, q.size()));
+                })
+                .addOnFailureListener(e -> tvDetailParticipants.setVisibility(View.GONE));
     }
 
     private void bindViews() {
@@ -123,6 +153,15 @@ public class ChallengeDetailActivity extends AppCompatActivity {
         photoContainer = findViewById(R.id.photoContainer);
         ivProofPreview = findViewById(R.id.ivProofPreview);
         photoPlaceholder = findViewById(R.id.photoPlaceholder);
+
+        cardDetailCover = findViewById(R.id.cardDetailCover);
+        ivDetailCover = findViewById(R.id.ivDetailCover);
+        tvDetailState = findViewById(R.id.tvDetailState);
+        tvDetailPeriod = findViewById(R.id.tvDetailPeriod);
+        tvDetailLocation = findViewById(R.id.tvDetailLocation);
+        tvDetailParticipants = findViewById(R.id.tvDetailParticipants);
+        tvDetailCreator = findViewById(R.id.tvDetailCreator);
+        tvModeratorNotice = findViewById(R.id.tvModeratorNotice);
 
         btnJoin.setOnClickListener(v -> joinChallenge());
 
@@ -168,7 +207,7 @@ public class ChallengeDetailActivity extends AppCompatActivity {
                     if (!doc.exists()) {
                         Toast.makeText(
                                 this,
-                                "Ce défi n'existe plus",
+                                getString(R.string.cd_deleted),
                                 Toast.LENGTH_SHORT
                         ).show();
 
@@ -194,7 +233,7 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
                     Toast.makeText(
                             this,
-                            "Impossible de charger le défi : " + e.getMessage(),
+                            getString(R.string.cd_load_error) + e.getMessage(),
                             Toast.LENGTH_LONG
                     ).show();
 
@@ -208,21 +247,44 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
         tvTitle.setText(challenge.title);
 
-        tvReward.setText("+" + challenge.rewardPoints + " points");
+        tvReward.setText(getString(R.string.cd_reward_points, challenge.rewardPoints));
 
         tvDescription.setText(challenge.description);
 
         tvRules.setText(
                 challenge.rules != null
                         ? challenge.rules
-                        : "Aucune règle supplémentaire."
+                        : getString(R.string.cd_no_rules)
         );
 
         tvValidation.setText(
                 challenge.validationMethod != null
                         ? challenge.validationMethod
-                        : "Aucune méthode de validation précisée."
+                        : getString(R.string.cd_no_validation)
         );
+
+        tvReward.setText(getString(R.string.challenge_reward_points, challenge.rewardPoints));
+
+        // Image, état, période, lieu, auteur
+        if (challenge.imageUrl != null && !challenge.imageUrl.trim().isEmpty()) {
+            cardDetailCover.setVisibility(View.VISIBLE);
+            Glide.with(this).load(challenge.imageUrl).centerCrop()
+                    .placeholder(R.color.green_light).into(ivDetailCover);
+        } else {
+            cardDetailCover.setVisibility(View.GONE);
+        }
+        tn.isims.tp.ecotrack.utils.ChallengeUi.bindState(tvDetailState, challenge);
+        tvDetailPeriod.setText(tn.isims.tp.ecotrack.utils.ChallengeUi.period(this, challenge));
+        if (challenge.location != null && !challenge.location.trim().isEmpty()) {
+            tvDetailLocation.setVisibility(View.VISIBLE);
+            tvDetailLocation.setText(challenge.location.trim());
+        } else {
+            tvDetailLocation.setVisibility(View.GONE);
+        }
+        if (challenge.createdByName != null && !challenge.createdByName.trim().isEmpty()) {
+            tvDetailCreator.setVisibility(View.VISIBLE);
+            tvDetailCreator.setText(getString(R.string.challenge_by_moderator, challenge.createdByName));
+        }
     }
 
     private void loadEntry() {
@@ -261,7 +323,7 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
                     Toast.makeText(
                             this,
-                            "Erreur de chargement de votre progression",
+                            getString(R.string.challenges_progress_error),
                             Toast.LENGTH_LONG
                     ).show();
 
@@ -278,13 +340,37 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
         btnJoin.setEnabled(true);
 
+        // Modérateur : consultation uniquement
+        if (isModerator) {
+            tvModeratorNotice.setVisibility(View.VISIBLE);
+            btnJoin.setVisibility(View.GONE);
+            actionContainer.setVisibility(View.GONE);
+            progressContainer.setVisibility(View.GONE);
+            return;
+        }
+
+        // Défi pas encore commencé ou terminé : inscription impossible
+        if (entry == null && challenge != null && !challenge.isActive()) {
+            progressContainer.setVisibility(View.GONE);
+            actionContainer.setVisibility(View.GONE);
+            btnJoin.setVisibility(View.VISIBLE);
+            btnJoin.setEnabled(false);
+            if (challenge.isUpcoming()) {
+                btnJoin.setText(getString(R.string.challenge_not_started,
+                        java.text.DateFormat.getDateInstance().format(challenge.startDate)));
+            } else {
+                btnJoin.setText(R.string.challenge_finished_join);
+            }
+            return;
+        }
+
         if (entry == null) {
 
             progressContainer.setVisibility(View.GONE);
             actionContainer.setVisibility(View.GONE);
 
             btnJoin.setVisibility(View.VISIBLE);
-            btnJoin.setText("Participer");
+            btnJoin.setText(R.string.challenge_join);
             btnJoin.setEnabled(!isJoining);
 
             return;
@@ -305,14 +391,14 @@ public class ChallengeDetailActivity extends AppCompatActivity {
         progressBar.setProgressCompat(percent, true);
 
         tvProgressLabel.setText(
-                current + " / " + target + " actions"
+                getString(R.string.cd_progress_actions, current, target)
         );
 
         if (entry.completed) {
 
             actionContainer.setVisibility(View.GONE);
 
-            tvProgressLabel.setText("Défi terminé — points crédités");
+            tvProgressLabel.setText(getString(R.string.cd_done_credited));
 
         } else {
 
@@ -324,7 +410,7 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
     private void joinChallenge() {
 
-        if (isJoining || challenge == null) return;
+        if (isJoining || challenge == null || isModerator || !challenge.isActive()) return;
 
         if (mAuth.getCurrentUser() == null) {
             finish();
@@ -350,7 +436,7 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
                         Toast.makeText(
                                 this,
-                                "Vous participez déjà à ce défi",
+                                getString(R.string.cd_already_joined),
                                 Toast.LENGTH_SHORT
                         ).show();
 
@@ -369,7 +455,7 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
                     Toast.makeText(
                             this,
-                            "Erreur : " + e.getMessage(),
+                            getString(R.string.common_error_prefix) + e.getMessage(),
                             Toast.LENGTH_LONG
                     ).show();
                 });
@@ -404,7 +490,7 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
                     Toast.makeText(
                             this,
-                            "Inscription réussie ! 🌱",
+                            getString(R.string.cd_joined),
                             Toast.LENGTH_SHORT
                     ).show();
 
@@ -417,7 +503,7 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
                     Toast.makeText(
                             this,
-                            "Erreur d'inscription : " + e.getMessage(),
+                            getString(R.string.cd_join_error) + e.getMessage(),
                             Toast.LENGTH_LONG
                     ).show();
                 });
@@ -430,7 +516,7 @@ public class ChallengeDetailActivity extends AppCompatActivity {
         if (entry.completed) {
             Toast.makeText(
                     this,
-                    "Ce défi est déjà terminé",
+                    getString(R.string.cd_already_finished),
                     Toast.LENGTH_SHORT
             ).show();
             return;
@@ -439,7 +525,7 @@ public class ChallengeDetailActivity extends AppCompatActivity {
         if (entryDocId == null) {
             Toast.makeText(
                     this,
-                    "Inscription introuvable",
+                    getString(R.string.cd_entry_not_found),
                     Toast.LENGTH_SHORT
             ).show();
             return;
@@ -491,7 +577,7 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
                             Toast.makeText(
                                     ChallengeDetailActivity.this,
-                                    "URL de la photo introuvable",
+                                    getString(R.string.cd_photo_url_missing),
                                     Toast.LENGTH_LONG
                             ).show();
 
@@ -511,7 +597,7 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
                         Toast.makeText(
                                 ChallengeDetailActivity.this,
-                                "Upload échoué : " + error.getDescription(),
+                                getString(R.string.upload_failed_prefix) + error.getDescription(),
                                 Toast.LENGTH_LONG
                         ).show();
                     }
@@ -542,7 +628,7 @@ public class ChallengeDetailActivity extends AppCompatActivity {
             DocumentSnapshot entrySnap = transaction.get(entryRef);
 
             if (!entrySnap.exists()) {
-                throw new RuntimeException("Inscription introuvable");
+                throw new RuntimeException(getString(R.string.cd_entry_not_found));
             }
 
             long progress = entrySnap.getLong("progress") != null
@@ -557,11 +643,11 @@ public class ChallengeDetailActivity extends AppCompatActivity {
                     Boolean.TRUE.equals(entrySnap.getBoolean("completed"));
 
             if (alreadyCompleted) {
-                throw new RuntimeException("Défi déjà terminé");
+                throw new RuntimeException(getString(R.string.cd_already_finished));
             }
 
             if (target <= 0) {
-                throw new RuntimeException("Objectif du défi invalide");
+                throw new RuntimeException(getString(R.string.cd_invalid_target));
             }
 
             long newProgress = progress + 1;
@@ -621,7 +707,7 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
                 Toast.makeText(
                         this,
-                        "Défi terminé ! +" + challenge.rewardPoints + " points 🏆",
+                        getString(R.string.cd_completed_points, challenge.rewardPoints),
                         Toast.LENGTH_LONG
                 ).show();
 
@@ -631,10 +717,13 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
                 Toast.makeText(
                         this,
-                        "Action enregistrée avec succès ! 🌱",
+                        getString(R.string.cd_action_saved),
                         Toast.LENGTH_SHORT
                 ).show();
             }
+
+            // Historique d'activité : alimente « Actions du mois » sur l'accueil
+            logChallengeAction(uid, completed);
 
             // Recharger les données réelles depuis Firestore.
             loadEntry();
@@ -646,13 +735,24 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
             Toast.makeText(
                     this,
-                    "Erreur : " + e.getMessage(),
+                    getString(R.string.common_error_prefix) + e.getMessage(),
                     Toast.LENGTH_LONG
             ).show();
 
             // Réactualiser la progression pour éviter un état local incorrect.
             loadEntry();
         });
+    }
+
+    /** Ajoute une ligne dans users/{uid}/activities (non bloquant). */
+    private void logChallengeAction(String uid, boolean completed) {
+        Map<String, Object> activity = new HashMap<>();
+        activity.put("type", "CHALLENGE_ACTION");
+        activity.put("challengeId", challengeId);
+        activity.put("challengeTitle", challenge != null ? challenge.title : null);
+        activity.put("points", completed && challenge != null ? challenge.rewardPoints : 0);
+        activity.put("createdAt", FieldValue.serverTimestamp());
+        db.collection("users").document(uid).collection("activities").add(activity);
     }
 
     private void checkAndAwardBadges(String uid) {
@@ -697,7 +797,7 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
                     Toast.makeText(
                             this,
-                            "🏅 Nouveau badge : " + String.join(", ", toAdd),
+                            getString(R.string.cd_new_badge, badgeLabels(toAdd)),
                             Toast.LENGTH_LONG
                     ).show();
 
@@ -705,7 +805,7 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
                     Toast.makeText(
                             this,
-                            "Impossible d'enregistrer le badge",
+                            getString(R.string.cd_badge_save_error),
                             Toast.LENGTH_SHORT
                     ).show();
                 });
@@ -715,10 +815,16 @@ public class ChallengeDetailActivity extends AppCompatActivity {
 
             Toast.makeText(
                     this,
-                    "Impossible de vérifier les badges",
+                    getString(R.string.cd_badge_check_error),
                     Toast.LENGTH_SHORT
             ).show();
         });
+    }
+
+    private String badgeLabels(List<String> ids) {
+        List<String> labels = new ArrayList<>();
+        for (String id : ids) labels.add(tn.isims.tp.ecotrack.utils.BadgeUtils.label(this, id));
+        return String.join(", ", labels);
     }
 
     private void setLoading(boolean loading) {

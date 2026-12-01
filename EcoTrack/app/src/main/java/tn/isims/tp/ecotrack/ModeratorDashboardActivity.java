@@ -1,1195 +1,488 @@
 package tn.isims.tp.ecotrack;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
+import com.bumptech.glide.Glide;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.android.material.button.MaterialButton;
-import com.google.android.material.card.MaterialCardView;
-
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.navigation.NavigationView;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.GeoPoint;
 import com.google.firebase.firestore.ListenerRegistration;
 
-import java.text.SimpleDateFormat;
+import java.text.DateFormat;
+import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
+import tn.isims.tp.ecotrack.adapters.ReportRowAdapter;
+import tn.isims.tp.ecotrack.models.Report;
+import tn.isims.tp.ecotrack.moderator.ModeratorReportDetailActivity;
 import tn.isims.tp.ecotrack.moderator.ModeratorReportsActivity;
-import tn.isims.tp.ecotrack.moderator.ModeratorAnalyticsActivity;
 import tn.isims.tp.ecotrack.moderator.ReportLocationMapActivity;
+import tn.isims.tp.ecotrack.utils.EdgeToEdge;
+import tn.isims.tp.ecotrack.utils.LanguageDialog;
+import tn.isims.tp.ecotrack.utils.ModeratorNav;
+import tn.isims.tp.ecotrack.utils.SessionGuard;
+import tn.isims.tp.ecotrack.utils.StatusUtils;
 
+/**
+ * Tableau de bord du modérateur (temps réel) — l'essentiel :
+ *  - vue d'ensemble (total, aujourd'hui, taux de résolution)
+ *  - signalements à traiter
+ *  - compteurs par statut (cliquables → liste filtrée)
+ *  - 3 derniers signalements
+ *  - communauté EcoTrack (calculée à partir des signalements, défis et points)
+ *  - carte des signalements
+ */
 public class ModeratorDashboardActivity extends AppCompatActivity {
 
-    // =========================================================
-    // VIEWS
-    // =========================================================
+    private static final int RECENT_LIMIT = 3;
 
-    private TextView tvTotalReports;
-    private TextView tvTodayReports;
+    private final FirebaseFirestore db = FirebaseFirestore.getInstance();
 
-    private TextView tvNewCount;
-    private TextView tvReviewCount;
-    private TextView tvInProgressCount;
-    private TextView tvResolvedCount;
-
-    private TextView tvPriorityTitle;
-    private TextView tvPriorityDescription;
-
-    private TextView tvCommunityActive;
-    private TextView tvCommunityActions;
-    private TextView tvCommunityPoints;
-    private TextView tvCommunitySubtitle;
-
-    private TextView tvGeoTitle;
-    private TextView tvGeoSubtitle;
-
-    private LinearLayout recentReportsContainer;
-
-    private MaterialButton btnPriorityAction;
-    private MaterialButton btnDashboardLogout;
-
-    private MaterialCardView cardAnalyticsShortcut;
-    private MaterialCardView cardGeoSummary;
-
-    private SwipeRefreshLayout dashboardSwipeRefresh;
+    private DrawerLayout drawerLayout;
+    private NavigationView navigationView;
     private BottomNavigationView bottomNavigation;
+    private SwipeRefreshLayout swipe;
 
-    // =========================================================
-    // FIREBASE
-    // =========================================================
+    private TextView tvGreeting, tvDate, tvTotal, tvToday, tvResolutionRate;
+    private TextView tvPriorityTitle, tvPriorityDescription, tvRefusedCount, tvGeoSubtitle;
+    private TextView tvCommunityResidents, tvCommunityActive, tvCommunityPoints, tvCommunitySubtitle, tvTopContributor;
+    private LinearProgressIndicator progressCommunity;
+    private View btnPriorityAction, priorityIconBg;
+    private ImageView ivPriorityIcon, ivModeratorAvatar;
+    private LinearLayout recentContainer;
+    private View statNew, statReview, statProgress, statResolved;
 
-    private FirebaseFirestore db;
+    private ListenerRegistration reportsListener, usersListener, entriesListener, profileListener;
 
-    private ListenerRegistration reportsListener;
-    private ListenerRegistration usersListener;
-
-    // =========================================================
-    // REPORT DATA
-    // =========================================================
-
-    private final List<DocumentSnapshot> reportsData =
-            new ArrayList<>();
-
-    private int totalReports;
-    private int submitted;
-    private int review;
-    private int inProgress;
-    private int resolved;
-    private int todayReports;
-    private int reportsWithLocation;
-
-    // =========================================================
-    // COMMUNITY DATA
-    // =========================================================
-
-    private int activeResidents;
-    private long communityActions;
-    private long communityPoints;
-    private int totalResidents;
-
-
-    // =========================================================
-    // LIFECYCLE
-    // =========================================================
+    // Données pour la communauté
+    private final List<DocumentSnapshot> reportDocs = new ArrayList<>();
+    private final List<DocumentSnapshot> userDocs = new ArrayList<>();
+    private final List<DocumentSnapshot> entryDocs = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-
         super.onCreate(savedInstanceState);
-
         setContentView(R.layout.activity_moderator_dashboard);
 
-        initializeViews();
+        bindViews();
+        EdgeToEdge.apply(this, findViewById(R.id.modHeader), null);
+        setupStatusCards();
+        setupActions();
+        setupDrawer();
 
-        showReportsLoading();
-        showCommunityLoading();
-
-        initializeFirebase();
-
-        initializeListeners();
-
-        listenToReports();
-
-
-        listenToCommunity();
+        tvDate.setText(capitalize(DateFormat.getDateInstance(DateFormat.FULL,
+                getResources().getConfiguration().getLocales().get(0)).format(new Date())));
     }
-    private void showReportsLoading() {
 
-        tvTotalReports.setText("—");
-        tvTodayReports.setText("—");
-
-        tvNewCount.setText("—");
-        tvReviewCount.setText("—");
-        tvInProgressCount.setText("—");
-        tvResolvedCount.setText("—");
+    @Override
+    protected void onStart() {
+        super.onStart();
+        startListening();
     }
-    private void showCommunityLoading() {
 
-        tvCommunityActive.setText("—");
-        tvCommunityActions.setText("—");
-        tvCommunityPoints.setText("—");
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ModeratorNav.reselect(bottomNavigation, R.id.nav_dashboard);
+        navigationView.setCheckedItem(R.id.drawer_home);
+        SessionGuard.check(this);
+    }
 
-        tvCommunitySubtitle.setText(
-                "Les indicateurs se mettent à jour automatiquement."
-        );
+    @Override
+    protected void onStop() {
+        stopListening();
+        super.onStop();
     }
 
     // =========================================================
-    // INITIALIZE VIEWS
+    // VUES
     // =========================================================
 
-    private void initializeViews() {
-
-        tvTotalReports =
-                findViewById(R.id.tvTotalReports);
-
-        tvTodayReports =
-                findViewById(R.id.tvTodayReports);
-
-        tvNewCount =
-                findViewById(R.id.tvNewCount);
-
-        tvReviewCount =
-                findViewById(R.id.tvReviewCount);
-
-        tvInProgressCount =
-                findViewById(R.id.tvInProgressCount);
-
-        tvResolvedCount =
-                findViewById(R.id.tvResolvedCount);
-
-        tvPriorityTitle =
-                findViewById(R.id.tvPriorityTitle);
-
-        tvPriorityDescription =
-                findViewById(R.id.tvPriorityDescription);
-
-        tvCommunityActive =
-                findViewById(R.id.tvCommunityActive);
-
-        tvCommunityActions =
-                findViewById(R.id.tvCommunityActions);
-
-        tvCommunityPoints =
-                findViewById(R.id.tvCommunityPoints);
-
-        tvCommunitySubtitle =
-                findViewById(R.id.tvCommunitySubtitle);
-
-        tvGeoTitle =
-                findViewById(R.id.tvGeoTitle);
-
-        tvGeoSubtitle =
-                findViewById(R.id.tvGeoSubtitle);
-
-        recentReportsContainer =
-                findViewById(R.id.recentReportsContainer);
-
-        btnPriorityAction =
-                findViewById(R.id.btnPriorityAction);
-
-        btnDashboardLogout =
-                findViewById(R.id.btnDashboardLogout);
-
-        cardAnalyticsShortcut =
-                findViewById(R.id.cardAnalyticsShortcut);
-
-        cardGeoSummary =
-                findViewById(R.id.cardGeoSummary);
-
-        dashboardSwipeRefresh =
-                findViewById(R.id.dashboardSwipeRefresh);
-
-        bottomNavigation =
-                findViewById(R.id.moderatorBottomNavigation);
+    private void bindViews() {
+        drawerLayout = findViewById(R.id.moderatorDrawerLayout);
+        navigationView = findViewById(R.id.moderatorNavigationView);
+        bottomNavigation = findViewById(R.id.moderatorBottomNavigation);
+        swipe = findViewById(R.id.dashboardSwipeRefresh);
+        tvGreeting = findViewById(R.id.tvDashboardGreeting);
+        tvDate = findViewById(R.id.tvDashboardDate);
+        tvTotal = findViewById(R.id.tvTotalReports);
+        tvToday = findViewById(R.id.tvTodayReports);
+        tvResolutionRate = findViewById(R.id.tvResolutionRate);
+        tvPriorityTitle = findViewById(R.id.tvPriorityTitle);
+        tvPriorityDescription = findViewById(R.id.tvPriorityDescription);
+        btnPriorityAction = findViewById(R.id.btnPriorityAction);
+        priorityIconBg = findViewById(R.id.priorityIconBg);
+        ivPriorityIcon = findViewById(R.id.ivPriorityIcon);
+        tvRefusedCount = findViewById(R.id.tvRefusedCount);
+        tvGeoSubtitle = findViewById(R.id.tvGeoSubtitle);
+        recentContainer = findViewById(R.id.recentReportsContainer);
+        tvCommunityResidents = findViewById(R.id.tvCommunityResidents);
+        tvCommunityActive = findViewById(R.id.tvCommunityActive);
+        tvCommunityPoints = findViewById(R.id.tvCommunityPoints);
+        tvCommunitySubtitle = findViewById(R.id.tvCommunitySubtitle);
+        tvTopContributor = findViewById(R.id.tvTopContributor);
+        progressCommunity = findViewById(R.id.progressCommunity);
+        ivModeratorAvatar = findViewById(R.id.ivModeratorAvatar);
+        statNew = findViewById(R.id.statNew);
+        statReview = findViewById(R.id.statReview);
+        statProgress = findViewById(R.id.statProgress);
+        statResolved = findViewById(R.id.statResolved);
     }
 
-    // =========================================================
-    // FIREBASE
-    // =========================================================
-
-    private void initializeFirebase() {
-
-        db = FirebaseFirestore.getInstance();
+    private void setupStatusCards() {
+        bindStatCard(statNew, StatusUtils.SOUMIS, R.string.mod_stat_new_label);
+        bindStatCard(statReview, StatusUtils.EN_EXAMEN, R.string.st_en_examen);
+        bindStatCard(statProgress, StatusUtils.EN_COURS, R.string.st_en_cours);
+        bindStatCard(statResolved, StatusUtils.RESOLU, R.string.mod_stat_resolved_label);
     }
 
-    // ===========showReportsLoading==============================================
-    // LISTENERS
-    // =========================================================
+    private void bindStatCard(View card, String status, int label) {
+        ((TextView) card.findViewById(R.id.tvStatLabel)).setText(label);
+        View dot = card.findViewById(R.id.statDot);
+        dot.setBackgroundResource(R.drawable.bg_status_soumis);
+        dot.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, StatusUtils.colorRes(status))));
+        card.setOnClickListener(v -> openReports(status));
+    }
 
-    private void initializeListeners() {
-
-        // Pull-to-refresh
-        dashboardSwipeRefresh.setColorSchemeResources(
-                R.color.mod_green
-        );
-
-        dashboardSwipeRefresh.setOnRefreshListener(
-                this::refreshDashboard
-        );
-
-        // Logout
-        btnDashboardLogout.setOnClickListener(
-                v -> confirmLogout()
-        );
-
-        // Priority action
-        btnPriorityAction.setOnClickListener(
-                v -> openReports()
-        );
-
-        // Analytics shortcut
-        cardAnalyticsShortcut.setOnClickListener(
-                v -> openAnalytics()
-        );
-
-        // See all
-        findViewById(R.id.btnSeeAllReports)
-                .setOnClickListener(
-                        v -> openReports()
-                );
-
-        // Geographic summary
-        cardGeoSummary.setOnClickListener(v -> {
-            Intent intent = new Intent(
-                    ModeratorDashboardActivity.this,
-                    ReportLocationMapActivity.class
-            );
-
-            // Aucun ID : mode carte globale
+    private void setupActions() {
+        findViewById(R.id.btnModeratorMenu).setOnClickListener(v -> drawerLayout.openDrawer(GravityCompat.START));
+        findViewById(R.id.btnModeratorProfile).setOnClickListener(v ->
+                startActivity(new Intent(this, ProfileActivity.class)));
+        findViewById(R.id.btnSeeAllReports).setOnClickListener(v -> openReports(null));
+        btnPriorityAction.setOnClickListener(v -> openReports(StatusUtils.SOUMIS));
+        findViewById(R.id.cardGeoSummary).setOnClickListener(v -> {
+            Intent intent = new Intent(this, ReportLocationMapActivity.class);
             intent.putExtra("targetReportId", "");
-
             startActivity(intent);
         });
 
-        // Bottom navigation
-        bottomNavigation.setSelectedItemId(
-                R.id.nav_dashboard
-        );
+        swipe.setColorSchemeResources(R.color.green_primary);
+        swipe.setOnRefreshListener(() -> {
+            stopListening();
+            startListening();
+            swipe.postDelayed(() -> swipe.setRefreshing(false), 700);
+        });
 
-        bottomNavigation.setOnItemSelectedListener(
-                item -> {
+        ModeratorNav.setup(this, bottomNavigation, R.id.nav_dashboard);
 
-                    int id = item.getItemId();
-
-                    if (id == R.id.nav_dashboard) {
-                        return true;
-                    }
-
-                    if (id == R.id.nav_reports) {
-                        openReports();
-                        return true;
-                    }
-
-                    if (id == R.id.nav_analytics) {
-                        openAnalytics();
-                        return true;
-                    }
-
-                    return false;
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                    drawerLayout.closeDrawer(GravityCompat.START);
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
                 }
-        );
-    }
-
-    // =========================================================
-    // REFRESH
-    // =========================================================
-
-    private void refreshDashboard() {
-
-        // Les listeners Firestore actualisent déjà les données.
-        // On affiche simplement une indication de refresh.
-        dashboardSwipeRefresh.setRefreshing(true);
-
-        dashboardSwipeRefresh.postDelayed(
-                () -> dashboardSwipeRefresh.setRefreshing(false),
-                700
-        );
-    }
-
-    // =========================================================
-    // REPORTS : REAL-TIME LISTENER
-    // =========================================================
-
-    private void listenToReports() {
-
-        reportsListener = db.collection("reports")
-                .addSnapshotListener(
-                        (snapshot, error) -> {
-
-                            if (error != null) {
-
-                                Toast.makeText(
-                                        this,
-                                        "Erreur de chargement des signalements.",
-                                        Toast.LENGTH_SHORT
-                                ).show();
-
-                                dashboardSwipeRefresh
-                                        .setRefreshing(false);
-
-                                return;
-                            }
-
-                            if (snapshot == null) {
-                                return;
-                            }
-
-                            reportsData.clear();
-
-                            reportsData.addAll(
-                                    snapshot.getDocuments()
-                            );
-
-                            processReports();
-
-                            dashboardSwipeRefresh
-                                    .setRefreshing(false);
-                        }
-                );
-    }
-
-    // =========================================================
-    // PROCESS REPORTS
-    // =========================================================
-
-    private void processReports() {
-
-        totalReports = reportsData.size();
-
-        submitted = 0;
-        review = 0;
-        inProgress = 0;
-        resolved = 0;
-        todayReports = 0;
-        reportsWithLocation = 0;
-
-        Calendar today = Calendar.getInstance();
-
-        today.set(Calendar.HOUR_OF_DAY, 0);
-        today.set(Calendar.MINUTE, 0);
-        today.set(Calendar.SECOND, 0);
-        today.set(Calendar.MILLISECOND, 0);
-
-        Date startOfToday = today.getTime();
-
-        List<DocumentSnapshot> recent =
-                new ArrayList<>(reportsData);
-
-        for (DocumentSnapshot document : reportsData) {
-
-            // Status
-            String status =
-                    document.getString("status");
-
-            if (status == null
-                    || status.trim().isEmpty()) {
-
-                status = "SOUMIS";
             }
+        });
+    }
 
+    private void setupDrawer() {
+        navigationView.setCheckedItem(R.id.drawer_home);
+        navigationView.setNavigationItemSelectedListener(item -> {
+            int id = item.getItemId();
+            drawerLayout.closeDrawer(GravityCompat.START);
+            if (id == R.id.drawer_home) return true;
+            if (id == R.id.drawer_profile) startActivity(new Intent(this, ProfileActivity.class));
+            else if (id == R.id.drawer_language) LanguageDialog.show(this);
+            else if (id == R.id.drawer_logout) confirmLogout();
+            return false;
+        });
+    }
+
+    private void openReports(String status) {
+        Intent intent = new Intent(this, ModeratorReportsActivity.class);
+        if (status != null) intent.putExtra("status", status);
+        startActivity(intent);
+    }
+
+    // =========================================================
+    // TEMPS RÉEL
+    // =========================================================
+
+    private void startListening() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) return;
+
+        if (reportsListener == null) {
+            reportsListener = db.collection("reports").addSnapshotListener((snap, e) -> {
+                if (e != null || snap == null) return;
+                reportDocs.clear();
+                reportDocs.addAll(snap.getDocuments());
+                renderReports();
+                renderCommunity();
+            });
+        }
+        if (usersListener == null) {
+            usersListener = db.collection("users").addSnapshotListener((snap, e) -> {
+                if (e != null || snap == null) return;
+                userDocs.clear();
+                userDocs.addAll(snap.getDocuments());
+                renderCommunity();
+            });
+        }
+        if (entriesListener == null) {
+            entriesListener = db.collection("challengeEntries").addSnapshotListener((snap, e) -> {
+                if (e != null || snap == null) return;
+                entryDocs.clear();
+                entryDocs.addAll(snap.getDocuments());
+                renderCommunity();
+            });
+        }
+        if (profileListener == null) {
+            profileListener = db.collection("users").document(user.getUid()).addSnapshotListener((doc, e) -> {
+                if (e != null || doc == null || !doc.exists()) return;
+                renderProfile(doc, user);
+            });
+        }
+    }
+
+    /** Toujours appelé AVANT la déconnexion : évite les erreurs « permission refusée » sur l'écran de connexion. */
+    private void stopListening() {
+        if (reportsListener != null) { reportsListener.remove(); reportsListener = null; }
+        if (usersListener != null) { usersListener.remove(); usersListener = null; }
+        if (entriesListener != null) { entriesListener.remove(); entriesListener = null; }
+        if (profileListener != null) { profileListener.remove(); profileListener = null; }
+    }
+
+    // =========================================================
+    // SIGNALEMENTS
+    // =========================================================
+
+    private void renderReports() {
+        int total = reportDocs.size(), submitted = 0, review = 0, progress = 0, resolved = 0, refused = 0;
+        int today = 0, located = 0;
+        long startOfDay = startOfDay().getTimeInMillis();
+        List<Report> all = new ArrayList<>();
+
+        for (DocumentSnapshot d : reportDocs) {
+            String status = StatusUtils.normalize(d.getString("status"));
             switch (status) {
-
-                case "SOUMIS":
-                    submitted++;
-                    break;
-
-                case "EN_EXAMEN":
-                    review++;
-                    break;
-
-                case "EN_COURS":
-                    inProgress++;
-                    break;
-
-                case "RESOLU":
-                    resolved++;
-                    break;
+                case StatusUtils.EN_EXAMEN: review++; break;
+                case StatusUtils.EN_COURS: progress++; break;
+                case StatusUtils.RESOLU: resolved++; break;
+                case StatusUtils.REFUSE: refused++; break;
+                default: submitted++; break;
             }
+            Timestamp ts = d.getTimestamp("createdAt");
+            long created = ts != null ? ts.toDate().getTime() : 0L;
+            if (created >= startOfDay) today++;
+            if (d.getGeoPoint("location") != null) located++;
 
-            // Created today
-            Date reportDate =
-                    getReportDate(document);
-
-            if (reportDate != null
-                    && !reportDate.before(startOfToday)) {
-
-                todayReports++;
-            }
-
-            // Geographical information
-            Object location =
-                    document.get("location");
-
-            if (location instanceof GeoPoint) {
-                reportsWithLocation++;
+            Report r = d.toObject(Report.class);
+            if (r != null) {
+                r.id = d.getId();
+                r.createdAtMillis = created;
+                all.add(r);
             }
         }
 
-        // Sort newest first
-        recent.sort(
-                (a, b) -> {
+        NumberFormat nf = NumberFormat.getInstance();
+        tvTotal.setText(nf.format(total));
+        tvToday.setText(nf.format(today));
+        int handled = total - refused;
+        tvResolutionRate.setText(handled > 0 ? Math.round(resolved * 100f / handled) + "%" : "—");
 
-                    Date dateA =
-                            getReportDate(a);
+        setStat(statNew, submitted);
+        setStat(statReview, review);
+        setStat(statProgress, progress);
+        setStat(statResolved, resolved);
+        tvRefusedCount.setText(getString(R.string.mod_refused_count, refused));
+        tvGeoSubtitle.setText(getString(R.string.mod_map_subtitle, located));
 
-                    Date dateB =
-                            getReportDate(b);
-
-                    if (dateA == null
-                            && dateB == null) {
-
-                        return 0;
-                    }
-
-                    if (dateA == null) {
-                        return 1;
-                    }
-
-                    if (dateB == null) {
-                        return -1;
-                    }
-
-                    return dateB.compareTo(dateA);
-                }
-        );
-
-        updateReportDashboard();
-
-        displayRecentReports(recent);
-
-        updateGeographicSummary();
-    }
-
-    // =========================================================
-    // REPORT DASHBOARD
-    // =========================================================
-
-    private void updateReportDashboard() {
-
-        tvTotalReports.setText(
-                formatNumber(totalReports)
-        );
-
-        tvTodayReports.setText(
-                formatNumber(todayReports)
-                        + " nouveau(x) aujourd'hui"
-        );
-
-        tvNewCount.setText(
-                formatNumber(submitted)
-        );
-
-        tvReviewCount.setText(
-                formatNumber(review)
-        );
-
-        tvInProgressCount.setText(
-                formatNumber(inProgress)
-        );
-
-        tvResolvedCount.setText(
-                formatNumber(resolved)
-        );
-
-        updatePriority();
-    }
-
-    // =========================================================
-    // PRIORITY
-    // =========================================================
-
-    private void updatePriority() {
-
+        // Carte « à traiter »
         if (submitted > 0) {
-
-            tvPriorityTitle.setText(
-                    submitted
-                            + " nouveau(x) signalement(s)"
-            );
-
-            tvPriorityDescription.setText(
-                    "Les nouveaux signalements attendent votre examen."
-            );
-
-            btnPriorityAction.setText(
-                    "Examiner"
-            );
-
-        } else if (review > 0) {
-
-            tvPriorityTitle.setText(
-                    review
-                            + " signalement(s) en examen"
-            );
-
-            tvPriorityDescription.setText(
-                    "Continuez leur traitement et prenez une décision."
-            );
-
-            btnPriorityAction.setText(
-                    "Continuer"
-            );
-
-        } else if (inProgress > 0) {
-
-            tvPriorityTitle.setText(
-                    inProgress
-                            + " intervention(s) en cours"
-            );
-
-            tvPriorityDescription.setText(
-                    "Suivez les dossiers jusqu'à leur résolution."
-            );
-
-            btnPriorityAction.setText(
-                    "Suivre"
-            );
-
+            tvPriorityTitle.setText(getResources().getQuantityString(R.plurals.mod_priority_pending, submitted, submitted));
+            tvPriorityDescription.setText(R.string.mod_priority_pending_desc);
+            btnPriorityAction.setVisibility(View.VISIBLE);
+            priorityIconBg.setBackgroundResource(R.drawable.bg_status_en_examen);
+            ivPriorityIcon.setImageResource(R.drawable.ic_report);
+            ivPriorityIcon.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.status_review)));
         } else {
+            tvPriorityTitle.setText(R.string.mod_priority_none);
+            tvPriorityDescription.setText(getString(R.string.mod_priority_none_desc, review + progress));
+            btnPriorityAction.setVisibility(View.GONE);
+            priorityIconBg.setBackgroundResource(R.drawable.bg_status_resolu);
+            ivPriorityIcon.setImageResource(R.drawable.ic_check_circle);
+            ivPriorityIcon.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.status_resolved)));
+        }
 
-            tvPriorityTitle.setText(
-                    "La file est à jour"
-            );
-
-            tvPriorityDescription.setText(
-                    "Aucune action prioritaire pour le moment."
-            );
-
-            btnPriorityAction.setText(
-                    "Voir"
-            );
+        // 3 derniers signalements
+        all.sort((a, b) -> Long.compare(b.createdAtMillis, a.createdAtMillis));
+        recentContainer.removeAllViews();
+        if (all.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText(R.string.mod_no_reports_yet);
+            empty.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+            empty.setPadding(8, 16, 8, 16);
+            recentContainer.addView(empty);
+        }
+        for (int i = 0; i < Math.min(RECENT_LIMIT, all.size()); i++) {
+            Report r = all.get(i);
+            View row = getLayoutInflater().inflate(R.layout.item_mod_report, recentContainer, false);
+            ReportRowAdapter.bind(row, r, true);
+            row.setOnClickListener(v -> {
+                Intent intent = new Intent(this, ModeratorReportDetailActivity.class);
+                intent.putExtra("reportId", r.id);
+                startActivity(intent);
+            });
+            recentContainer.addView(row);
         }
     }
 
-    // =========================================================
-    // RECENT REPORTS
-    // =========================================================
-
-    private void displayRecentReports(
-            List<DocumentSnapshot> reports
-    ) {
-
-        recentReportsContainer.removeAllViews();
-
-        int count = Math.min(
-                reports.size(),
-                3
-        );
-
-        if (count == 0) {
-
-            TextView empty =
-                    new TextView(this);
-
-            empty.setText(
-                    "Aucun signalement pour le moment."
-            );
-
-            empty.setTextColor(
-                    getColor(R.color.mod_muted)
-            );
-
-            empty.setTextSize(13);
-
-            empty.setPadding(
-                    0,
-                    dp(16),
-                    0,
-                    dp(16)
-            );
-
-            recentReportsContainer.addView(
-                    empty
-            );
-
-            return;
-        }
-
-        for (int i = 0; i < count; i++) {
-
-            DocumentSnapshot document =
-                    reports.get(i);
-
-            addRecentReportItem(
-                    document
-            );
-        }
+    private void setStat(View card, int value) {
+        ((TextView) card.findViewById(R.id.tvStatValue)).setText(NumberFormat.getInstance().format(value));
     }
 
     // =========================================================
-    // RECENT REPORT ITEM
+    // COMMUNAUTÉ (calculée, plus de dépendance au champ monthlyActions)
     // =========================================================
 
-    private void addRecentReportItem(
-            DocumentSnapshot document
-    ) {
+    private void renderCommunity() {
+        long monthStart = startOfMonth().getTimeInMillis();
 
-        String category =
-                document.getString("category");
-
-        String status =
-                document.getString("status");
-
-        Timestamp timestamp =
-                document.getTimestamp("createdAt");
-
-        if (category == null
-                || category.trim().isEmpty()) {
-
-            category = "Signalement";
-        }
-
-        if (status == null
-                || status.trim().isEmpty()) {
-
-            status = "SOUMIS";
-        }
-
-        // Card
-        LinearLayout item =
-                new LinearLayout(this);
-
-        item.setOrientation(
-                LinearLayout.HORIZONTAL
-        );
-
-        item.setGravity(
-                Gravity.CENTER_VERTICAL
-        );
-
-        item.setPadding(
-                dp(14),
-                dp(12),
-                dp(14),
-                dp(12)
-        );
-
-        item.setBackgroundResource(
-                R.drawable.bg_recent_report
-        );
-
-        LinearLayout.LayoutParams itemParams =
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                );
-
-        itemParams.bottomMargin =
-                dp(8);
-
-        item.setLayoutParams(
-                itemParams
-        );
-
-        // Icon
-        TextView icon =
-                new TextView(this);
-
-        icon.setText(
-                "♻"
-        );
-
-        icon.setTextSize(
-                20
-        );
-
-        icon.setGravity(
-                Gravity.CENTER
-        );
-
-        icon.setBackgroundResource(
-                R.drawable.bg_dashboard_icon
-        );
-
-        LinearLayout.LayoutParams iconParams =
-                new LinearLayout.LayoutParams(
-                        dp(42),
-                        dp(42)
-                );
-
-        item.addView(
-                icon,
-                iconParams
-        );
-
-        // Text
-        LinearLayout textContainer =
-                new LinearLayout(this);
-
-        textContainer.setOrientation(
-                LinearLayout.VERTICAL
-        );
-
-        LinearLayout.LayoutParams textParams =
-                new LinearLayout.LayoutParams(
-                        0,
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        1
-                );
-
-        textParams.leftMargin =
-                dp(12);
-
-        item.addView(
-                textContainer,
-                textParams
-        );
-
-        // Category
-        TextView tvCategory =
-                new TextView(this);
-
-        tvCategory.setText(
-                category
-        );
-
-        tvCategory.setTextColor(
-                getColor(R.color.mod_text)
-        );
-
-        tvCategory.setTextSize(
-                14
-        );
-
-        tvCategory.setTypeface(
-                null,
-                android.graphics.Typeface.BOLD
-        );
-
-        textContainer.addView(
-                tvCategory
-        );
-
-        // Status + date
-        TextView tvMeta =
-                new TextView(this);
-
-        tvMeta.setText(
-                getStatusLabel(status)
-                        + " · "
-                        + formatDate(timestamp)
-        );
-
-        tvMeta.setTextColor(
-                getColor(R.color.mod_muted)
-        );
-
-        tvMeta.setTextSize(
-                11
-        );
-
-        LinearLayout.LayoutParams metaParams =
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                );
-
-        metaParams.topMargin =
-                dp(5);
-
-        textContainer.addView(
-                tvMeta,
-                metaParams
-        );
-
-        // Arrow
-        TextView arrow =
-                new TextView(this);
-
-        arrow.setText(
-                "›"
-        );
-
-        arrow.setTextColor(
-                getColor(R.color.mod_green)
-        );
-
-        arrow.setTextSize(
-                26
-        );
-
-        item.addView(
-                arrow
-        );
-
-        // Opens the reports list
-        item.setOnClickListener(
-                v -> openReports()
-        );
-
-        recentReportsContainer.addView(
-                item
-        );
-    }
-
-    // =========================================================
-    // COMMUNITY : USERS LISTENER
-    // =========================================================
-
-    private void listenToCommunity() {
-
-        usersListener = db.collection("users")
-                .addSnapshotListener(
-                        (snapshot, error) -> {
-
-                            if (error != null) {
-
-                                // Community KPIs are optional.
-                                // We do not block the dashboard.
-                                tvCommunityActive.setText("—");
-                                tvCommunityActions.setText("—");
-                                tvCommunityPoints.setText("—");
-
-                                tvCommunitySubtitle.setText(
-                                        "Données communautaires indisponibles."
-                                );
-
-                                return;
-                            }
-
-                            if (snapshot == null) {
-                                return;
-                            }
-
-                            calculateCommunity(
-                                    snapshot.getDocuments()
-                            );
-                        }
-                );
-    }
-
-    // =========================================================
-    // COMMUNITY CALCULATIONS
-    // =========================================================
-
-    private void calculateCommunity(
-            List<DocumentSnapshot> users
-    ) {
-
-        totalResidents = 0;
-        activeResidents = 0;
-        communityActions = 0;
-        communityPoints = 0;
-
-        for (DocumentSnapshot user : users) {
-
-            String role =
-                    user.getString("role");
-
-            // Residents only
-            if (role != null
-                    && !role.equalsIgnoreCase("resident")) {
-
-                continue;
+        // Résidents (rôle « resident » ou absent)
+        Map<String, String> residentNames = new HashMap<>();
+        long totalPoints = 0;
+        String topName = null;
+        long topPoints = -1;
+        for (DocumentSnapshot u : userDocs) {
+            String role = u.getString("role");
+            if (role != null && role.equalsIgnoreCase("moderator")) continue;
+            String name = u.getString("displayName");
+            if (name == null || name.trim().isEmpty()) {
+                String email = u.getString("email");
+                name = email != null ? email.split("@")[0] : getString(R.string.mod_reporter_default);
             }
+            residentNames.put(u.getId(), name);
+            Long p = u.getLong("points");
+            long points = p != null ? p : 0;
+            totalPoints += points;
+            if (points > topPoints) { topPoints = points; topName = name; }
+        }
 
-            totalResidents++;
+        // Actifs ce mois : au moins un signalement OU une action de défi ce mois-ci
+        Set<String> active = new HashSet<>();
+        for (DocumentSnapshot d : reportDocs) {
+            Timestamp ts = d.getTimestamp("createdAt");
+            String uid = d.getString("userId");
+            if (uid != null && ts != null && ts.toDate().getTime() >= monthStart) active.add(uid);
+        }
+        for (DocumentSnapshot e : entryDocs) {
+            Timestamp ts = e.getTimestamp("lastActionAt");
+            String uid = e.getString("userId");
+            if (uid != null && ts != null && ts.toDate().getTime() >= monthStart) active.add(uid);
+        }
+        active.retainAll(residentNames.keySet());
 
-            long actions =
-                    getLongValue(
-                            user,
-                            "monthlyActions"
-                    );
+        int residents = residentNames.size();
+        NumberFormat nf = NumberFormat.getInstance();
+        tvCommunityResidents.setText(nf.format(residents));
+        tvCommunityActive.setText(nf.format(active.size()));
+        tvCommunityPoints.setText(nf.format(totalPoints));
+        int percent = residents > 0 ? Math.round(active.size() * 100f / residents) : 0;
+        progressCommunity.setProgressCompat(percent, true);
+        tvCommunitySubtitle.setText(residents == 0
+                ? getString(R.string.mod_community_empty)
+                : getString(R.string.mod_community_participation, percent, active.size(), residents));
 
-            long points =
-                    getLongValue(
-                            user,
-                            "points"
-                    );
+        if (topName != null && topPoints > 0) {
+            tvTopContributor.setVisibility(View.VISIBLE);
+            tvTopContributor.setText(getString(R.string.mod_top_contributor, topName, topPoints));
+        } else {
+            tvTopContributor.setVisibility(View.GONE);
+        }
+    }
 
-            communityActions += actions;
-            communityPoints += points;
+    private void renderProfile(DocumentSnapshot doc, FirebaseUser user) {
+        String name = doc.getString("displayName");
+        if (name == null || name.trim().isEmpty()) {
+            name = user.getEmail() != null ? user.getEmail().split("@")[0] : getString(R.string.moderator_default_name);
+        }
+        tvGreeting.setText(getString(R.string.mod_greeting_name, name.split(" ")[0]));
 
-            if (actions > 0) {
-                activeResidents++;
+        String photo = doc.getString("photoUrl");
+        View header = navigationView.getHeaderView(0);
+        if (header != null) {
+            ((TextView) header.findViewById(R.id.tvDrawerName)).setText(name);
+            String email = doc.getString("email");
+            ((TextView) header.findViewById(R.id.tvDrawerEmail)).setText(email != null ? email : user.getEmail());
+            if (photo != null && !photo.isEmpty()) {
+                ImageView drawerAvatar = header.findViewById(R.id.ivDrawerAvatar);
+                drawerAvatar.setImageTintList(null);
+                Glide.with(this).load(photo).circleCrop().into(drawerAvatar);
             }
         }
-
-        updateCommunityUI();
-    }
-
-    // =========================================================
-    // COMMUNITY UI
-    // =========================================================
-
-    private void updateCommunityUI() {
-
-        tvCommunityActive.setText(
-                formatNumber(activeResidents)
-        );
-
-        tvCommunityActions.setText(
-                formatNumber(communityActions)
-        );
-
-        tvCommunityPoints.setText(
-                formatNumber(communityPoints)
-        );
-
-        if (totalResidents == 0) {
-
-            tvCommunitySubtitle.setText(
-                    "Les données de la communauté apparaîtront ici."
-            );
-
-        } else {
-
-            tvCommunitySubtitle.setText(
-                    activeResidents
-                            + " résident(s) actif(s) sur "
-                            + totalResidents
-                            + " résident(s) enregistré(s)."
-            );
+        if (photo != null && !photo.isEmpty()) {
+            ivModeratorAvatar.setPadding(0, 0, 0, 0);
+            ivModeratorAvatar.setImageTintList(null);
+            Glide.with(this).load(photo).circleCrop().into(ivModeratorAvatar);
         }
     }
 
     // =========================================================
-    // GEOGRAPHICAL SUMMARY
-    // =========================================================
-
-    private void updateGeographicSummary() {
-
-        tvGeoTitle.setText(
-                "Signalements localisés"
-        );
-
-        tvGeoSubtitle.setText(
-                reportsWithLocation
-                        + " signalement(s) avec position géographique"
-        );
-    }
-
-    // =========================================================
-    // STATUS LABEL
-    // =========================================================
-
-    private String getStatusLabel(
-            String status
-    ) {
-
-        switch (status) {
-
-            case "EN_EXAMEN":
-                return "En examen";
-
-            case "EN_COURS":
-                return "En cours";
-
-            case "RESOLU":
-                return "Résolu";
-
-            default:
-                return "Nouveau";
-        }
-    }
-
-    // =========================================================
-    // DATE
-    // =========================================================
-
-    private Date getReportDate(
-            DocumentSnapshot document
-    ) {
-
-        Object value =
-                document.get("createdAt");
-
-        if (value instanceof Timestamp) {
-
-            return ((Timestamp) value).toDate();
-        }
-
-        if (value instanceof Date) {
-
-            return (Date) value;
-        }
-
-        return null;
-    }
-
-    private String formatDate(
-            Timestamp timestamp
-    ) {
-
-        if (timestamp == null) {
-
-            return "Date inconnue";
-        }
-
-        SimpleDateFormat format =
-                new SimpleDateFormat(
-                        "dd MMM · HH:mm",
-                        Locale.FRENCH
-                );
-
-        return format.format(
-                timestamp.toDate()
-        );
-    }
-
-    // =========================================================
-    // USER NUMERIC DATA
-    // =========================================================
-
-    private long getLongValue(
-            DocumentSnapshot document,
-            String field
-    ) {
-
-        Object value =
-                document.get(field);
-
-        if (value instanceof Number) {
-
-            return ((Number) value).longValue();
-        }
-
-        return 0;
-    }
-
-    // =========================================================
-    // NUMBER FORMAT
-    // =========================================================
-
-    private String formatNumber(
-            long value
-    ) {
-
-        return String.format(
-                Locale.getDefault(),
-                "%,d",
-                value
-        );
-    }
-
-    // =========================================================
-    // NAVIGATION
-    // =========================================================
-
-    private void openReports() {
-
-        Intent intent =
-                new Intent(
-                        this,
-                        ModeratorReportsActivity.class
-                );
-
-        startActivity(
-                intent
-        );
-    }
-
-    private void openAnalytics() {
-
-        Intent intent =
-                new Intent(
-                        this,
-                        ModeratorAnalyticsActivity.class
-                );
-
-        startActivity(
-                intent
-        );
-    }
-
-    // =========================================================
-    // LOGOUT
+    // DÉCONNEXION
     // =========================================================
 
     private void confirmLogout() {
-
-        new AlertDialog.Builder(this)
-
-                .setTitle("Déconnexion")
-
-                .setMessage(
-                        "Voulez-vous vraiment vous déconnecter ?"
-                )
-
-                .setNegativeButton(
-                        "Annuler",
-                        null
-                )
-
-                .setPositiveButton(
-                        "Déconnexion",
-                        (dialog, which) -> logout()
-                )
-
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.se_d_connecter)
+                .setMessage(R.string.logout_confirm_message)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.se_d_connecter, (d, w) -> {
+                    stopListening();
+                    SessionGuard.goToLogin(this, false);
+                })
                 .show();
     }
 
-    private void logout() {
+    // =========================================================
+    // OUTILS
+    // =========================================================
 
-        FirebaseAuth.getInstance()
-                .signOut();
-
-        Intent intent =
-                new Intent(
-                        this,
-                        LoginActivity.class
-                );
-
-        intent.setFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK
-                        | Intent.FLAG_ACTIVITY_CLEAR_TASK
-        );
-
-        startActivity(
-                intent
-        );
-
-        finish();
+    private static Calendar startOfDay() {
+        Calendar c = Calendar.getInstance();
+        c.set(Calendar.HOUR_OF_DAY, 0);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        return c;
     }
 
-    // =========================================================
-    // DP HELPER
-    // =========================================================
-
-    private int dp(
-            int value
-    ) {
-
-        return (int) (
-                value
-                        * getResources()
-                        .getDisplayMetrics()
-                        .density
-        );
+    private static Calendar startOfMonth() {
+        Calendar c = startOfDay();
+        c.set(Calendar.DAY_OF_MONTH, 1);
+        return c;
     }
 
-    // =========================================================
-    // CLEANUP
-    // =========================================================
-
-    @Override
-    protected void onDestroy() {
-
-        super.onDestroy();
-
-        if (reportsListener != null) {
-            reportsListener.remove();
-        }
-
-        if (usersListener != null) {
-            usersListener.remove();
-        }
+    private static String capitalize(String s) {
+        return s == null || s.isEmpty() ? "" : s.substring(0, 1).toUpperCase() + s.substring(1);
     }
 }

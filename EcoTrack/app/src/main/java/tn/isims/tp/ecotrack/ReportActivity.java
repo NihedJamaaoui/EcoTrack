@@ -152,7 +152,7 @@ public class ReportActivity extends AppCompatActivity {
         cameraPermissionLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(), granted -> {
                     if (granted) launchCamera();
-                    else Toast.makeText(this, "Permission caméra refusée", Toast.LENGTH_SHORT).show();
+                    else Toast.makeText(this, getString(R.string.rep_perm_camera), Toast.LENGTH_SHORT).show();
                 });
 
         takePictureLauncher = registerForActivityResult(
@@ -166,7 +166,7 @@ public class ReportActivity extends AppCompatActivity {
         galleryPermissionLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(), granted -> {
                     if (granted) galleryLauncher.launch("image/*");
-                    else Toast.makeText(this, "Permission galerie refusée", Toast.LENGTH_SHORT).show();
+                    else Toast.makeText(this, getString(R.string.rep_perm_gallery), Toast.LENGTH_SHORT).show();
                 });
 
         galleryLauncher = registerForActivityResult(
@@ -180,7 +180,7 @@ public class ReportActivity extends AppCompatActivity {
         locationPermissionLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(), granted -> {
                     if (granted) fetchLocation();
-                    else tvLocation.setText("Permission refusée");
+                    else tvLocation.setText(getString(R.string.rep_perm_denied));
                 });
     }
 
@@ -217,7 +217,7 @@ public class ReportActivity extends AppCompatActivity {
                     this, getPackageName() + ".fileprovider", capturedFile);
             takePictureLauncher.launch(pendingCameraUri);
         } catch (Exception e) {
-            Toast.makeText(this, "Erreur caméra : " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.rep_camera_error) + e.getMessage(), Toast.LENGTH_LONG).show();
             Log.e(TAG, "Camera launch failed", e);
         }
     }
@@ -248,25 +248,25 @@ public class ReportActivity extends AppCompatActivity {
     private void fetchLocation() {
         LocationHelper helper = new LocationHelper(this);
         if (!helper.hasPermission(this)) {
-            tvLocation.setText("Permission requise");
+            tvLocation.setText(getString(R.string.rep_perm_required));
             locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION);
             return;
         }
 
-        tvLocation.setText("Récupération de la position...");
+        tvLocation.setText(getString(R.string.rep_locating));
         helper.getCurrentLocation(new LocationHelper.Callback() {
             @Override
             public void onLocation(double lat, double lng) {
                 latitude = lat;
                 longitude = lng;
                 locationReady = true;
-                tvLocation.setText(String.format("Lat: %.5f, Lng: %.5f", lat, lng));
+                tvLocation.setText(String.format(java.util.Locale.US, "Lat: %.5f, Lng: %.5f", lat, lng));
             }
 
             @Override
             public void onError(String message) {
                 locationReady = false;
-                tvLocation.setText("Erreur : " + message);
+                tvLocation.setText(getString(R.string.common_error_prefix) + message);
             }
         });
     }
@@ -278,25 +278,25 @@ public class ReportActivity extends AppCompatActivity {
                 ? etDescription.getText().toString().trim() : "";
 
         if (TextUtils.isEmpty(category)) {
-            Toast.makeText(this, "Choisissez une catégorie", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.rep_choose_category), Toast.LENGTH_SHORT).show();
             return;
         }
         if (TextUtils.isEmpty(description)) {
-            Toast.makeText(this, "Ajoutez une description", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.rep_add_description), Toast.LENGTH_SHORT).show();
             return;
         }
         if (!locationReady) {
-            Toast.makeText(this, "Position GPS requise", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.rep_gps_required), Toast.LENGTH_SHORT).show();
             return;
         }
         if (selectedImageUri == null) {
-            Toast.makeText(this, "Une photo est nécessaire pour l'analyse IA", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.rep_photo_required_ai), Toast.LENGTH_LONG).show();
             return;
         }
 
         FirebaseUser currentUser = mAuth.getCurrentUser();
         if (currentUser == null) {
-            Toast.makeText(this, "Session expirée", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.session_expired_short), Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
@@ -305,7 +305,7 @@ public class ReportActivity extends AppCompatActivity {
     }
 
     private void analyzeBeforeSubmit(String uid, String category, String description) {
-        setLoading(true, "Analyse IA en cours...");
+        setLoading(true, getString(R.string.rep_ai_running));
         final Uri imageUriToAnalyze = selectedImageUri;
 
         new Thread(() -> {
@@ -317,7 +317,7 @@ public class ReportActivity extends AppCompatActivity {
                         .submit(1024, 1024);
 
                 Bitmap bitmap = target.get();
-                if (bitmap == null) throw new IllegalStateException("Image vide");
+                if (bitmap == null) throw new IllegalStateException(getString(R.string.rep_image_empty));
 
                 String appLanguage = getResources()
                         .getConfiguration()
@@ -336,7 +336,7 @@ public class ReportActivity extends AppCompatActivity {
                                 } catch (Exception parseError) {
                                     runOnUiThread(() -> {
                                         setLoading(false, null);
-                                        showAIError("Le résultat IA est invalide. Réessayez.");
+                                        showAIError(getString(R.string.rep_ai_invalid));
                                     });
                                     Log.e(TAG, "AI response parsing failed", parseError);
                                 }
@@ -346,8 +346,7 @@ public class ReportActivity extends AppCompatActivity {
                             public void onError(String errorMessage) {
                                 runOnUiThread(() -> {
                                     setLoading(false, null);
-                                    showAIError("L'analyse IA n'a pas pu être effectuée.\n\n"
-                                            + errorMessage);
+                                    showAIError(getString(R.string.rep_ai_failed, errorMessage));
                                 });
                             }
                         });
@@ -355,7 +354,7 @@ public class ReportActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     setLoading(false, null);
                     Toast.makeText(ReportActivity.this,
-                            "Impossible de préparer l'image pour l'analyse.", Toast.LENGTH_LONG).show();
+                            getString(R.string.rep_image_prepare_failed), Toast.LENGTH_LONG).show();
                 });
                 Log.e(TAG, "Image preparation failed", e);
             } finally {
@@ -367,9 +366,9 @@ public class ReportActivity extends AppCompatActivity {
 
     private void showAIError(String message) {
         new androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Analyse indisponible")
+                .setTitle(getString(R.string.rep_ai_unavailable))
                 .setMessage(message)
-                .setPositiveButton("Réessayer", (dialog, which) -> {
+                .setPositiveButton(getString(R.string.action_retry), (dialog, which) -> {
                     FirebaseUser user = mAuth.getCurrentUser();
                     if (user != null && selectedImageUri != null) {
                         String category = autoCategory.getText().toString().trim();
@@ -378,7 +377,7 @@ public class ReportActivity extends AppCompatActivity {
                         analyzeBeforeSubmit(user.getUid(), category, description);
                     }
                 })
-                .setNegativeButton("Annuler", null)
+                .setNegativeButton(getString(R.string.action_cancel_v2), null)
                 .show();
     }
 
@@ -390,9 +389,9 @@ public class ReportActivity extends AppCompatActivity {
             String status = result.getOverallStatus();
 
             if ("CLEAN".equalsIgnoreCase(status)) {
-                Toast.makeText(this, "Analyse IA réussie. Envoi du signalement...",
+                Toast.makeText(this, getString(R.string.rep_ai_ok_sending),
                         Toast.LENGTH_SHORT).show();
-                setLoading(true, "Envoi du signalement...");
+                setLoading(true, getString(R.string.rep_sending));
                 uploadPhotoAndSave(uid, category, description, result);
                 return;
             }
@@ -400,12 +399,12 @@ public class ReportActivity extends AppCompatActivity {
             if ("FLAGGED".equalsIgnoreCase(status)) {
                 String correction = result.getCorrectionMessage();
                 if (TextUtils.isEmpty(correction)) {
-                    correction = "Veuillez vérifier et corriger votre description ou votre photo.";
+                    correction = getString(R.string.rep_ai_fix_default);
                 }
                 new androidx.appcompat.app.AlertDialog.Builder(this)
-                        .setTitle("Correction nécessaire")
-                        .setMessage(correction + "\n\nVotre signalement n'a pas été soumis.")
-                        .setPositiveButton("Modifier", (dialog, which) -> {
+                        .setTitle(getString(R.string.rep_ai_fix_title))
+                        .setMessage(getString(R.string.rep_ai_flagged_msg, correction))
+                        .setPositiveButton(getString(R.string.action_edit_v2), (dialog, which) -> {
                             // L'utilisateur reste dans le formulaire.
                         })
                         .setCancelable(false)
@@ -416,23 +415,22 @@ public class ReportActivity extends AppCompatActivity {
             if ("UNCERTAIN".equalsIgnoreCase(status)) {
                 String explanation = result.getExplanation();
                 if (TextUtils.isEmpty(explanation)) {
-                    explanation = "L'IA n'a pas pu confirmer tous les éléments du signalement.";
+                    explanation = getString(R.string.rep_ai_uncertain_default);
                 }
                 new androidx.appcompat.app.AlertDialog.Builder(this)
-                        .setTitle("Vérification nécessaire")
-                        .setMessage(explanation + "\n\nVous pouvez soumettre ce signalement. "
-                                + "Il sera marqué pour une vérification humaine.")
-                        .setPositiveButton("Soumettre", (dialog, which) -> {
-                            setLoading(true, "Envoi du signalement...");
+                        .setTitle(getString(R.string.rep_ai_check_title))
+                        .setMessage(getString(R.string.rep_ai_uncertain_msg, explanation))
+                        .setPositiveButton(getString(R.string.action_submit_v2), (dialog, which) -> {
+                            setLoading(true, getString(R.string.rep_sending));
                             uploadPhotoAndSave(uid, category, description, result);
                         })
-                        .setNegativeButton("Modifier", null)
+                        .setNegativeButton(getString(R.string.action_edit_v2), null)
                         .setCancelable(false)
                         .show();
                 return;
             }
 
-            Toast.makeText(this, "Résultat IA non reconnu. Envoi annulé.",
+            Toast.makeText(this, getString(R.string.rep_ai_unknown),
                     Toast.LENGTH_LONG).show();
         });
     }
@@ -442,7 +440,7 @@ public class ReportActivity extends AppCompatActivity {
         final Uri imageToUpload = selectedImageUri;
         if (imageToUpload == null) {
             setLoading(false, null);
-            Toast.makeText(this, "Photo manquante", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.rep_photo_missing), Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -451,7 +449,7 @@ public class ReportActivity extends AppCompatActivity {
             try {
                 compressed = ImageUtils.compressImage(this, imageToUpload, "report.jpg");
                 if (compressed == null || !compressed.exists()) {
-                    throw new IllegalStateException("Compression image échouée");
+                    throw new IllegalStateException(getString(R.string.rep_compress_failed));
                 }
                 File finalCompressed = compressed;
                 MediaManager.get().upload(Uri.fromFile(finalCompressed))
@@ -460,7 +458,7 @@ public class ReportActivity extends AppCompatActivity {
                         .callback(new UploadCallback() {
                             @Override
                             public void onStart(String requestId) {
-                                runOnUiThread(() -> setLoading(true, "Upload de la photo..."));
+                                runOnUiThread(() -> setLoading(true, getString(R.string.rep_uploading)));
                             }
 
                             @Override
@@ -475,7 +473,7 @@ public class ReportActivity extends AppCompatActivity {
                                     runOnUiThread(() -> {
                                         setLoading(false, null);
                                         Toast.makeText(ReportActivity.this,
-                                                "Cloudinary n'a pas retourné l'URL de la photo.",
+                                                getString(R.string.rep_no_url),
                                                 Toast.LENGTH_LONG).show();
                                     });
                                     finalCompressed.delete();
@@ -490,7 +488,7 @@ public class ReportActivity extends AppCompatActivity {
                                 runOnUiThread(() -> {
                                     setLoading(false, null);
                                     Toast.makeText(ReportActivity.this,
-                                            "Upload échoué : " + error.getDescription(),
+                                            getString(R.string.upload_failed_prefix) + error.getDescription(),
                                             Toast.LENGTH_LONG).show();
                                 });
                                 finalCompressed.delete();
@@ -507,7 +505,7 @@ public class ReportActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     setLoading(false, null);
                     Toast.makeText(ReportActivity.this,
-                            "Erreur image : " + e.getMessage(), Toast.LENGTH_LONG).show();
+                            getString(R.string.rep_image_error) + e.getMessage(), Toast.LENGTH_LONG).show();
                 });
                 Log.e(TAG, "Photo upload preparation failed", e);
             }
@@ -534,13 +532,13 @@ public class ReportActivity extends AppCompatActivity {
         db.collection("reports").add(data)
                 .addOnSuccessListener(docRef -> {
                     setLoading(false, null);
-                    Toast.makeText(this, "Signalement envoyé", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, getString(R.string.rep_sent), Toast.LENGTH_LONG).show();
                     startActivity(new android.content.Intent(this, MyReportsActivity.class));
                     finish();
                 })
                 .addOnFailureListener(e -> {
                     setLoading(false, null);
-                    Toast.makeText(this, "Erreur : " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, getString(R.string.common_error_prefix) + e.getMessage(), Toast.LENGTH_LONG).show();
                     Log.e(TAG, "Firestore save failed", e);
                 });
     }
@@ -575,7 +573,7 @@ public class ReportActivity extends AppCompatActivity {
         btnRemovePhoto.setEnabled(!loading);
 
         btnSubmit.setText(loading
-                ? (customText != null ? customText : "En cours...")
+                ? (customText != null ? customText : getString(R.string.common_in_progress))
                 : getString(R.string.soumettre_le_signalement));
         btnSubmit.animate().alpha(loading ? 0.75f : 1f).setDuration(180).start();
     }

@@ -4,16 +4,21 @@
     <item
         android:id="@+id/nav_dashboard"
         android:icon="@drawable/ic_nav_home"
-        android:title="Accueil"/>
+        android:title="@string/accueil"/>
 
     <item
         android:id="@+id/nav_reports"
         android:icon="@drawable/ic_nav_reports"
-        android:title="Signalements"/>
+        android:title="@string/nav_reports"/>
+
+    <item
+        android:id="@+id/nav_challenges"
+        android:icon="@drawable/ic_challenge"
+        android:title="@string/nav_challenges"/>
 
     <item
         android:id="@+id/nav_analytics"
         android:icon="@drawable/ic_nav_analytics"
-        android:title="Analyses"/>
+        android:title="@string/nav_analytics"/>
 
 </menu>
