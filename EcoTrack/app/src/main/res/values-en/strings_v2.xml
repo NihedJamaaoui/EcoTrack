@@ -445,7 +445,7 @@
     <string name="badge_earned">Earned</string>
     <string name="badge_locked">%1$d pts</string>
     <string name="action_delete">Delete</string>
-    <string name="owner_actions_hint">You can edit or delete this report until it is being handled.</string>
+    <string name="owner_actions_hint">You can edit  this report until it is being handled.</string>
     <string name="owner_actions_hint_refused">This report was rejected: you can delete it.</string>
     <string name="owner_correction_banner">The moderator asked for a correction. Read the feedback above, then edit your report.</string>
     <string name="edit_report_title">Edit report</string>

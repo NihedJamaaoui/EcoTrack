@@ -55,9 +55,9 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-          android:name=".ModeratorDashboardActivity"
-          android:exported="false"
-          android:windowSoftInputMode="adjustResize" />
+            android:name=".ModeratorDashboardActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <!-- Module Modérateur -->
         <activity
             android:name=".moderator.ModeratorReportsActivity"
@@ -86,7 +86,7 @@
             android:name=".SignupActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
-        
+
         <activity
             android:name=".ReportActivity"
             android:exported="false"

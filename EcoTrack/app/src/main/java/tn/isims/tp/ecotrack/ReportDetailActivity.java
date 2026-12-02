@@ -57,7 +57,7 @@ public class ReportDetailActivity extends AppCompatActivity {
     private boolean hasFeedbackMessages = false;
     private String legacyNote = null;
     private boolean isOwner = false;
-    private boolean deleting = false;
+    //private boolean deleting = false;
     private DocumentSnapshot currentDoc;
 
     @Override
@@ -136,7 +136,7 @@ public class ReportDetailActivity extends AppCompatActivity {
                             return;
                         }
                         if (doc == null || !doc.exists()) {
-                            if (deleting) return;
+                            //if (deleting) return;
                             Toast.makeText(this, R.string.report_not_found, Toast.LENGTH_SHORT).show();
                             finish();
                             return;
@@ -185,9 +185,9 @@ public class ReportDetailActivity extends AppCompatActivity {
         View card = findViewById(R.id.cardOwnerActions);
         String status = StatusUtils.normalize(doc.getString("status"));
         boolean canEdit = isOwner && (StatusUtils.SOUMIS.equals(status) || StatusUtils.EN_EXAMEN.equals(status));
-        boolean canDelete = canEdit || (isOwner && StatusUtils.REFUSE.equals(status));
-        card.setVisibility(canEdit || canDelete ? View.VISIBLE : View.GONE);
-        if (!(canEdit || canDelete)) return;
+        //boolean canDelete = canEdit || (isOwner && StatusUtils.REFUSE.equals(status));
+        card.setVisibility(canEdit  ? View.VISIBLE : View.GONE);
+        if (!(canEdit )) return;
 
         boolean correction = canEdit && Boolean.TRUE.equals(doc.getBoolean("correctionRequested"));
         findViewById(R.id.tvCorrectionBanner).setVisibility(correction ? View.VISIBLE : View.GONE);
@@ -197,7 +197,7 @@ public class ReportDetailActivity extends AppCompatActivity {
         View btnEdit = findViewById(R.id.btnEditReport);
         btnEdit.setVisibility(canEdit ? View.VISIBLE : View.GONE);
         btnEdit.setOnClickListener(v -> showEditDialog());
-        findViewById(R.id.btnDeleteReport).setOnClickListener(v -> confirmDelete());
+        //findViewById(R.id.btnDeleteReport).setOnClickListener(v -> confirmDelete());
     }
 
     private void showEditDialog() {
@@ -249,6 +249,7 @@ public class ReportDetailActivity extends AppCompatActivity {
         dialog.show();
     }
 
+    /*
     private void confirmDelete() {
         if (currentDoc == null) return;
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
@@ -270,7 +271,7 @@ public class ReportDetailActivity extends AppCompatActivity {
                 })
                 .show();
     }
-
+     */
     /** Le résident a vu le retour : on retire le badge « nouveau retour ». */
     private void markFeedbackAsRead(DocumentSnapshot doc) {
         if (Boolean.TRUE.equals(doc.getBoolean("unreadFeedback"))) {
