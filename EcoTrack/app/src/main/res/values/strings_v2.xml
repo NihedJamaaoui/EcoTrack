@@ -445,7 +445,7 @@
     <string name="badge_earned">Obtenu</string>
     <string name="badge_locked">%1$d pts</string>
     <string name="action_delete">Supprimer</string>
-    <string name="owner_actions_hint">Vous pouvez modifier ou supprimer ce signalement tant qu\'il n\'est pas pris en charge.</string>
+    <string name="owner_actions_hint">Vous pouvez modifier  ce signalement tant qu\'il n\'est pas pris en charge.</string>
     <string name="owner_actions_hint_refused">Ce signalement a été refusé : vous pouvez le supprimer.</string>
     <string name="owner_correction_banner">Le modérateur demande une correction. Lisez son retour ci-dessus, puis modifiez votre signalement.</string>
     <string name="edit_report_title">Modifier le signalement</string>

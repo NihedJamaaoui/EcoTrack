@@ -445,7 +445,7 @@
     <string name="badge_earned">تم الحصول عليه</string>
     <string name="badge_locked">%1$d نقطة</string>
     <string name="action_delete">حذف</string>
-    <string name="owner_actions_hint">يمكنك تعديل هذا البلاغ أو حذفه ما دام لم يُعالَج بعد.</string>
+    <string name="owner_actions_hint">يمكنك تعديل هذا البلاغ ما دام لم يُعالَج بعد.</string>
     <string name="owner_actions_hint_refused">تم رفض هذا البلاغ: يمكنك حذفه.</string>
     <string name="owner_correction_banner">طلب المشرف تصحيحًا. اقرأ ردّه أعلاه ثم عدّل بلاغك.</string>
     <string name="edit_report_title">تعديل البلاغ</string>
